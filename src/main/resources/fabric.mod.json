@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "zacs_multitool",
+	"version": "${version}",
+	"name": "Zac's Multitool",
+	"description": "One item that holds your pickaxe, axe, shovel, hoe, shears and sword, and switches to the right one for whatever you're doing.",
+	"authors": [
+		"ZacMods"
+	],
+	"contact": {},
+	"license": "MIT",
+	"icon": "assets/zacs_multitool/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.zacmods.multitool.MultitoolMod"
+		],
+		"client": [
+			"com.zacmods.multitool.client.MultitoolClient"
+		]
+	},
+	"mixins": [
+		"zacs_multitool.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

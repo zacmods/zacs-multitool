@@ -1,0 +1,15 @@
+{
+  "item.zacs_multitool.multitool": "Multitool",
+  "tooltip.zacs_multitool.empty": "Empty",
+  "tooltip.zacs_multitool.contains": "Contains:",
+  "tooltip.zacs_multitool.unfolded": "Multitool",
+  "tooltip.zacs_multitool.hint.add": "Click a tool onto this to load it",
+  "tooltip.zacs_multitool.hint.remove": "Right-click to take the last tool out",
+  "tooltip.zacs_multitool.type.pickaxe": "Pickaxe",
+  "tooltip.zacs_multitool.type.axe": "Axe",
+  "tooltip.zacs_multitool.type.shovel": "Shovel",
+  "tooltip.zacs_multitool.type.hoe": "Hoe",
+  "tooltip.zacs_multitool.type.shears": "Shears",
+  "tooltip.zacs_multitool.type.sword": "Sword",
+  "message.zacs_multitool.protected": "%s is nearly broken, so the Multitool put it away. Repair it to use it again."
+}

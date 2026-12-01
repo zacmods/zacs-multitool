@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "L": "minecraft:leather",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    " I ",
+    "LSL",
+    " I "
+  ],
+  "result": {
+    "id": "zacs_multitool:multitool"
+  }
+}
