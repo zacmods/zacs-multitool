@@ -20,7 +20,7 @@ Leather Stick Leather
 
 It holds **one of each type**: pickaxe, axe, shovel, hoe, shears and sword. Loading a type it already holds swaps the two. Tools from other add-ons work too, as long as they count as one of these tool types.
 
-The menu also opens with **sneak + use** while the Multitool is a tool, or by typing **/multitool** in chat (no cheats needed).
+The menu also opens with **sneak + use** while the Multitool is a tool, or by typing **/zacs_multitool:multitool** in chat (no cheats needed).
 
 ## Using it
 
