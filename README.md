@@ -51,6 +51,18 @@ The file `config/zacs_multitool.json` is created the first time you launch:
 
 The block lists live in `data/zacs_multitool/tags/block/` (`prefer_shears`, `right_click/hoe`, `right_click/shovel`, `right_click/axe`, `right_click/shears`). A data pack can add to them.
 
+## Bedrock Edition
+
+The `bedrock/` folder makes the Bedrock add-on (`Zacs-Multitool.mcaddon`, Bedrock 26.60+). GitHub builds it on every push: download **zacs-multitool-mcaddon** from the run's *Artifacts*. To build it yourself: `python3 bedrock/build_packs.py . build/bedrock`. Store text: `bedrock/CURSEFORGE.md`.
+
+| Path | What it is |
+|---|---|
+| `bedrock/build_packs.py` | Builds both packs and the .mcaddon. Reuses this repo's texture and icon |
+| `bedrock/main.js` | The add-on's script: storing tools, switching, folding, durability protection, the menu |
+| `bedrock/tests/` | Plays through 20 scenarios against a mock of the game: `node bedrock/tests/test.mjs` (also runs on GitHub) |
+
+Differences from Java, because Bedrock add-ons work differently: tools are loaded through a menu instead of by clicking them onto the Multitool; it switches by what you aim at (right-click jobs switch on the first click); and settings are per player, in the menu, instead of a config file.
+
 ## Building the .jar on GitHub
 
 1. Create a new GitHub repository and upload **everything in this folder**, including the hidden `.github` folder and the `gradle/wrapper/gradle-wrapper.jar` file. (Dragging the folder into GitHub's web uploader can skip hidden folders. `git push` or GitHub Desktop is safer.)

@@ -1,5 +1,7 @@
-# Builds the mod on every push and pull request.
-# The finished .jar is attached to the workflow run under "Artifacts".
+# Builds both editions on every push and pull request.
+# The finished files are attached to the workflow run under "Artifacts":
+#   "zacs-multitool-jar"     -> the Java (Fabric) mod .jar
+#   "zacs-multitool-mcaddon" -> the Bedrock add-on .mcaddon
 
 name: build
 on: [pull_request, push, workflow_dispatch]
@@ -26,3 +28,12 @@ jobs:
         with:
           name: zacs-multitool-jar
           path: build/libs/
+      - name: test bedrock script
+        run: node bedrock/tests/test.mjs
+      - name: build bedrock add-on
+        run: python3 bedrock/build_packs.py . build/bedrock
+      - name: capture bedrock add-on
+        uses: actions/upload-artifact@v7
+        with:
+          name: zacs-multitool-mcaddon
+          path: build/bedrock/Zacs-Multitool.mcaddon
