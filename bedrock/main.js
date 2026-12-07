@@ -538,7 +538,7 @@ world.afterEvents.itemUse.subscribe(({ source: player, itemStack }) => {
   openMenu(player);
 });
 
-// /multitool opens the menu too (handy on touch screens). No cheats needed.
+// /zacs_multitool:multitool opens the menu too (handy on touch screens). No cheats needed.
 system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
   customCommandRegistry.registerCommand(
     {
