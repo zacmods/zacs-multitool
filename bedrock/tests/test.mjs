@@ -268,8 +268,12 @@ await test("loading a second pickaxe swaps with the stored one", async () => {
   assert.ok(contents(held(p)).some((r) => r.id === "minecraft:iron_pickaxe"));
 });
 
-await test("taking a tool out gives the real item back", async () => {
+await test("taking a tool out gives the real item back, once (none left on the ground)", async () => {
+  const onGround = () => p.dimension.items.filter((e) => e.isValid !== false && e.getComponent("minecraft:item")?.itemStack?.typeId === "minecraft:netherite_sword").length;
+  const groundBefore = onGround();
   await pressMenu(p, "netherite_sword");
+  assert.equal(p.container.slots.filter((s) => s?.typeId === "minecraft:netherite_sword").length, 1, "one in the inventory");
+  assert.equal(onGround(), groundBefore, "and no copy dropped at your feet");
   const sword = p.container.slots.find((s) => s?.typeId === "minecraft:netherite_sword");
   assert.ok(sword);
   assert.deepEqual(sword.getComponent("minecraft:enchantable").getEnchantments().map((e) => e.type.id), ["sharpness"]);
