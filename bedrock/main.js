@@ -316,7 +316,9 @@ function inventory(player) {
 }
 
 function giveOrDrop(player, stack) {
-  const leftover = inventory(player)?.addItem(stack) ?? stack;
+  // addItem returns what didn't fit, or undefined when everything did (so no "?? stack": that dropped a copy).
+  const container = inventory(player);
+  const leftover = container ? container.addItem(stack) : stack;
   if (leftover) player.dimension.spawnItem(leftover, player.location);
 }
 
