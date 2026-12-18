@@ -80,7 +80,7 @@ public class MultitoolClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			LocalPlayer player = client.player;
 
-			if (player == null || client.gui.screen() != null || !MultitoolConfig.get().switchToWeaponForMobs) {
+			if (player == null || client.screen != null || !MultitoolConfig.get().switchToWeaponForMobs) {
 				return;
 			}
 
