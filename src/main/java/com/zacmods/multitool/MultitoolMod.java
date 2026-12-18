@@ -3,66 +3,81 @@ package com.zacmods.multitool;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
-public class MultitoolMod implements ModInitializer {
+@Mod(MultitoolMod.MOD_ID)
+public class MultitoolMod {
 	public static final String MOD_ID = "zacs_multitool";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	public static final DataComponentType<MultitoolContents> CONTENTS = Registry.register(
-			BuiltInRegistries.DATA_COMPONENT_TYPE,
-			id("contents"),
-			DataComponentType.<MultitoolContents>builder()
+	/** Bump this when {@link MorphPayload} changes, so mismatched clients get a clear error. */
+	private static final String NETWORK_VERSION = "1";
+
+	private static final DeferredRegister.DataComponents COMPONENTS =
+			DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
+	private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+
+	public static final DeferredHolder<DataComponentType<?>, DataComponentType<MultitoolContents>> CONTENTS =
+			COMPONENTS.registerComponentType("contents", builder -> builder
 					.persistent(MultitoolContents.CODEC)
-					.networkSynchronized(MultitoolContents.STREAM_CODEC)
-					.build()
-	);
+					.networkSynchronized(MultitoolContents.STREAM_CODEC));
 
-	public static final ResourceKey<Item> MULTITOOL_KEY = ResourceKey.create(Registries.ITEM, id("multitool"));
-
-	public static final Item MULTITOOL = Registry.register(
-			BuiltInRegistries.ITEM,
-			MULTITOOL_KEY,
-			new MultitoolItem(new Item.Properties()
-					.setId(MULTITOOL_KEY)
+	public static final DeferredItem<MultitoolItem> MULTITOOL = ITEMS.registerItem("multitool",
+			properties -> new MultitoolItem(properties
 					.stacksTo(1)
-					.component(CONTENTS, MultitoolContents.EMPTY))
-	);
+					.component(CONTENTS.get(), MultitoolContents.EMPTY)));
+
+	public MultitoolMod(IEventBus modEventBus) {
+		MultitoolConfig.load();
+
+		COMPONENTS.register(modEventBus);
+		ITEMS.register(modEventBus);
+
+		modEventBus.addListener(MultitoolMod::addToCreativeTab);
+		modEventBus.addListener(MultitoolMod::registerPayloads);
+		NeoForge.EVENT_BUS.addListener(MultitoolMod::onServerTick);
+
+		LOGGER.info("Multitool loaded");
+	}
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 
-	@Override
-	public void onInitialize() {
-		MultitoolConfig.load();
+	private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
+		if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+			event.accept(MULTITOOL.get());
+		}
+	}
 
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> output.accept(MULTITOOL));
+	private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+		event.registrar(NETWORK_VERSION).playToServer(MorphPayload.TYPE, MorphPayload.CODEC, (payload, context) -> {
+			if (context.player() instanceof ServerPlayer player) {
+				handleMorph(player, payload.toolId());
+			}
+		});
+	}
 
-		PayloadTypeRegistry.serverboundPlay().register(MorphPayload.TYPE, MorphPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(MorphPayload.TYPE, (payload, context) -> handleMorph(context.player(), payload.toolId()));
-
-		ServerTickEvents.END_SERVER_TICK.register(MultitoolMod::foldIdleMultitools);
-
-		LOGGER.info("Multitool loaded");
+	private static void onServerTick(ServerTickEvent.Post event) {
+		foldIdleMultitools(event.getServer());
 	}
 
 	/** The client asks to switch tools. The server only checks the multitool really holds that tool. */

@@ -5,12 +5,12 @@ import java.util.List;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Shearable;
-import net.minecraft.world.item.HoneycombItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
+
+import net.neoforged.neoforge.common.DataMapHooks;
+import net.neoforged.neoforge.common.IShearable;
 
 /**
  * Everything the multitool does to item stacks, with no side effects. Client and server both
@@ -30,11 +30,11 @@ public final class MultitoolLogic {
 	// ---------------------------------------------------------------- forms
 
 	public static boolean isFolded(ItemStack stack) {
-		return stack.is(MultitoolMod.MULTITOOL);
+		return stack.is(MultitoolMod.MULTITOOL.get());
 	}
 
 	public static boolean isUnfolded(ItemStack stack) {
-		return !stack.isEmpty() && !stack.is(MultitoolMod.MULTITOOL) && stack.has(MultitoolMod.CONTENTS);
+		return !stack.isEmpty() && !stack.is(MultitoolMod.MULTITOOL.get()) && stack.has(MultitoolMod.CONTENTS.get());
 	}
 
 	public static boolean isMultitool(ItemStack stack) {
@@ -43,7 +43,7 @@ public final class MultitoolLogic {
 
 	/** The tool type of a loose tool that could be put in a multitool, or null. */
 	public static ToolType loadableType(ItemStack stack) {
-		if (stack.isEmpty() || stack.getCount() != 1 || stack.has(MultitoolMod.CONTENTS) || stack.is(MultitoolMod.MULTITOOL)) {
+		if (stack.isEmpty() || stack.getCount() != 1 || stack.has(MultitoolMod.CONTENTS.get()) || stack.is(MultitoolMod.MULTITOOL.get())) {
 			return null;
 		}
 
@@ -56,7 +56,7 @@ public final class MultitoolLogic {
 	}
 
 	private static MultitoolContents contents(ItemStack stack) {
-		MultitoolContents contents = stack.get(MultitoolMod.CONTENTS);
+		MultitoolContents contents = stack.get(MultitoolMod.CONTENTS.get());
 		return contents != null ? contents : MultitoolContents.EMPTY;
 	}
 
@@ -75,7 +75,7 @@ public final class MultitoolLogic {
 
 		if (isUnfolded(held)) {
 			ItemStack active = held.copy();
-			active.remove(MultitoolMod.CONTENTS);
+			active.remove(MultitoolMod.CONTENTS.get());
 			tools.add(activeIndex(held), active);
 		}
 
@@ -85,14 +85,14 @@ public final class MultitoolLogic {
 	/** Builds the stack for this tool list with tool {@code active} in hand, or folded if -1. */
 	public static ItemStack build(List<ItemStack> tools, int active) {
 		if (active < 0 || active >= tools.size()) {
-			ItemStack folded = new ItemStack(MultitoolMod.MULTITOOL);
-			folded.set(MultitoolMod.CONTENTS, MultitoolContents.of(tools, -1));
+			ItemStack folded = new ItemStack(MultitoolMod.MULTITOOL.get());
+			folded.set(MultitoolMod.CONTENTS.get(), MultitoolContents.of(tools, -1));
 			return folded;
 		}
 
 		List<ItemStack> others = new ArrayList<>(tools);
 		ItemStack inHand = others.remove(active).copy();
-		inHand.set(MultitoolMod.CONTENTS, MultitoolContents.of(others, active));
+		inHand.set(MultitoolMod.CONTENTS.get(), MultitoolContents.of(others, active));
 		return inHand;
 	}
 
@@ -177,7 +177,7 @@ public final class MultitoolLogic {
 			tools.add(tool.copy());
 		}
 
-		folded.set(MultitoolMod.CONTENTS, MultitoolContents.of(tools, -1));
+		folded.set(MultitoolMod.CONTENTS.get(), MultitoolContents.of(tools, -1));
 		return replaced;
 	}
 
@@ -194,7 +194,7 @@ public final class MultitoolLogic {
 		}
 
 		ItemStack removed = tools.remove(tools.size() - 1);
-		folded.set(MultitoolMod.CONTENTS, MultitoolContents.of(tools, -1));
+		folded.set(MultitoolMod.CONTENTS.get(), MultitoolContents.of(tools, -1));
 		return removed;
 	}
 
@@ -292,7 +292,8 @@ public final class MultitoolLogic {
 
 	/** Picks shears for right-clicking a sheep, mooshroom, snow golem and the like. */
 	public static ToolType bestForEntityUse(ItemStack held, Entity target) {
-		if (isMultitool(held) && target instanceof Shearable shearable && shearable.readyForShearing()) {
+		if (isMultitool(held) && target instanceof IShearable shearable
+				&& shearable.isShearable(null, held, target.level(), target.blockPosition())) {
 			return firstAvailable(held, ToolType.SHEARS);
 		}
 
@@ -300,8 +301,8 @@ public final class MultitoolLogic {
 	}
 
 	private static boolean isScrapableCopper(Block block) {
-		return WeatheringCopper.PREVIOUS_BY_BLOCK.get().containsKey(block)
-				|| HoneycombItem.WAX_OFF_BY_BLOCK.get().containsKey(block);
+		return DataMapHooks.getPreviousOxidizedStage(block) != null
+				|| DataMapHooks.getBlockUnwaxed(block) != null;
 	}
 
 	/** First listed type the multitool has; null if none, or if that one is already in hand. */

@@ -1,0 +1,28 @@
+license="MIT"
+
+[[mods]]
+modId="zacs_multitool"
+version="${version}"
+displayName="Zac's Multitool"
+authors="ZacMods"
+logoFile="zacs_multitool_icon.png"
+description='''
+One item that holds your pickaxe, axe, shovel, hoe, shears and sword, and switches to the right one for whatever you're doing.
+'''
+
+[[mixins]]
+config="zacs_multitool.mixins.json"
+
+[[dependencies.zacs_multitool]]
+modId="neoforge"
+type="required"
+versionRange="${neo_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.zacs_multitool]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"

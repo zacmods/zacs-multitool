@@ -9,9 +9,9 @@ import java.nio.file.Path;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-import net.fabricmc.loader.api.FabricLoader;
+import net.neoforged.fml.loading.FMLPaths;
 
-/** Settings, stored in config/multitool.json. */
+/** Settings, stored in config/zacs_multitool.json. */
 public final class MultitoolConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static MultitoolConfig instance = new MultitoolConfig();
@@ -30,7 +30,7 @@ public final class MultitoolConfig {
 	}
 
 	public static void load() {
-		Path file = FabricLoader.getInstance().getConfigDir().resolve("zacs_multitool.json");
+		Path file = FMLPaths.CONFIGDIR.get().resolve("zacs_multitool.json");
 
 		if (Files.exists(file)) {
 			try (Reader reader = Files.newBufferedReader(file)) {

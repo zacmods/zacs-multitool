@@ -1,6 +1,6 @@
 # Zac's Multitool
 
-By ZacMods. A Fabric mod for Minecraft **26.4**. One item holds your pickaxe, axe, shovel, hoe, shears and sword, and switches to the right one for whatever you hit or right-click.
+By ZacMods. A NeoForge mod for Minecraft **26.4**. One item holds your pickaxe, axe, shovel, hoe, shears and sword, and switches to the right one for whatever you hit or right-click.
 
 ## In game
 
@@ -53,34 +53,23 @@ The block lists live in `data/zacs_multitool/tags/block/` (`prefer_shears`, `rig
 
 ## Building the .jar on GitHub
 
-1. Create a new GitHub repository and upload **everything in this folder**, including the hidden `.github` folder and the `gradle/wrapper/gradle-wrapper.jar` file. (Dragging the folder into GitHub's web uploader can skip hidden folders. `git push` or GitHub Desktop is safer.)
-2. Open the **Actions** tab. The *build* workflow runs on every push, and you can also start it by hand with **Run workflow**.
-3. When it finishes, open the run and download **zacs-multitool-jar** under *Artifacts*. Inside is `zacs-multitool-1.0.0+26.4.jar`, the mod. (The `-sources.jar` is just the source code.)
+Every push builds the mod. Open the **Actions** tab, open the newest *build* run for this branch and download **zacs-multitool-neoforge-jar** under *Artifacts*. Inside is `zacs-multitool-neoforge-1.0.0+26.4.jar`, the mod. (The `-sources.jar` is just the source code.)
+
+The *Boot test* workflow also starts the mod in a real server and a real client, and checks the tool rules, saving and breaking.
 
 To build on your own PC instead, install Java 25 and run `./gradlew build` (`gradlew.bat build` on Windows). The jar lands in `build/libs/`.
 
 ## Installing and playing
 
-Install **Fabric Loader 0.20.1+** for Minecraft 26.4. Put `zacs-multitool-1.0.0+26.4.jar` and **Fabric API** into your `mods` folder. On a server, the mod must be installed on both the server and every client.
-
-## Before publishing on Modrinth
-
-- Project name: **Zac's Multitool**. A good Modrinth URL slug is `zacs-multitool`. The internal mod id is `zacs_multitool`; keep it the same in every future version, or existing worlds lose their Multitools.
-- On Modrinth, set the loader to Fabric, the game version to 26.4, and add Fabric API as a required dependency.
-
-## Notes
-
-This project was written without a test build, since Mojang's servers weren't reachable from where it was made. If GitHub's build fails, the error in the Actions log points to the exact file and line.
+Install **NeoForge** for Minecraft 26.4 and put `zacs-multitool-neoforge-1.0.0+26.4.jar` into your `mods` folder. Nothing else is needed. On a server, the mod must be installed on both the server and every client.
 
 ## Minecraft versions
 
-Each jar works with one Minecraft version (and that version's hotfixes, like 26.4.1). The jar name ends in the version it's for.
+Each jar works with one Minecraft version and its hotfixes. The jar name ends in the version it's for.
 
-| Minecraft | Branch | Jar name ends in |
+| Minecraft | NeoForge branch | Fabric branch |
 |---|---|---|
-| 26.4 | `main` | `+26.4.jar` |
-| 26.3 | `26.3` | `+26.3.jar` |
-
-To build the 26.3 version, run the build on the `26.3` branch (Actions tab → pick the branch), or check it out and run `./gradlew build`.
-
-When the next Minecraft version comes out, first copy `main` to a branch named after the current version (for example `26.4`), then update `main` to the new version. Players on older versions can keep using the older files on CurseForge/Modrinth.
+| 26.4 | `neoforge-26.4` | `main` |
+| 26.3 | `neoforge-26.3` | `26.3` |
+| 26.2 | `neoforge-26.2` | `26.2` |
+| 26.1 | `neoforge-26.1` | `26.1` |
