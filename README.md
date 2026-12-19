@@ -55,13 +55,13 @@ The block lists live in `data/zacs_multitool/tags/block/` (`prefer_shears`, `rig
 
 1. Create a new GitHub repository and upload **everything in this folder**, including the hidden `.github` folder and the `gradle/wrapper/gradle-wrapper.jar` file. (Dragging the folder into GitHub's web uploader can skip hidden folders. `git push` or GitHub Desktop is safer.)
 2. Open the **Actions** tab. The *build* workflow runs on every push, and you can also start it by hand with **Run workflow**.
-3. When it finishes, open the run and download **zacs-multitool-jar** under *Artifacts*. Inside is `zacs-multitool-1.0.0+26.2.jar`, the mod. (The `-sources.jar` is just the source code.)
+3. When it finishes, open the run and download **zacs-multitool-jar** under *Artifacts*. Inside is `zacs-multitool-1.0.1+26.2.jar`, the mod. (The `-sources.jar` is just the source code.)
 
 To build on your own PC instead, install Java 25 and run `./gradlew build` (`gradlew.bat build` on Windows). The jar lands in `build/libs/`.
 
 ## Installing and playing
 
-Install **Fabric Loader 0.20.1+** for Minecraft 26.2. Put `zacs-multitool-1.0.0+26.2.jar` and **Fabric API** into your `mods` folder. On a server, the mod must be installed on both the server and every client.
+Install **Fabric Loader 0.20.1+** for Minecraft 26.2. Put `zacs-multitool-1.0.1+26.2.jar` and **Fabric API** into your `mods` folder. On a server, the mod must be installed on both the server and every client.
 
 ## Before publishing on Modrinth
 
