@@ -20,8 +20,8 @@ jobs:
       matrix:
         neo: ['26.4.0.34-beta', '26.4.1.3-beta']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
@@ -52,8 +52,8 @@ jobs:
       matrix:
         neo: ['26.4.0.34-beta', '26.4.1.3-beta']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
@@ -66,6 +66,9 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           DISPLAY: ':99'
+          # The virtual display has no GLX mode the game accepts; EGL works.
+          SDL_VIDEO_FORCE_EGL: '1'
+          SDL_VIDEO_X11_FORCE_EGL: '1'
         run: |
           fail() { echo "::error title=client ${{ matrix.neo }}::$1"; grep -E 'Caused by|Exception|error:|What went wrong' -A2 client.log | head -12 | while IFS= read -r l; do echo "::error title=log::${l:0:400}"; done; tail -80 client.log; exit 1; }
           mkdir -p run/config
@@ -75,7 +78,7 @@ jobs:
           sleep 2
           (timeout -k 30 1500 ./gradlew runClient -Pneo_version=${{ matrix.neo }} --console=plain > client.log 2>&1; echo "BOOT-TEST EXIT $?" >> client.log) &
           for i in $(seq 1 700); do
-            grep -qE 'Created: .*textures/atlas|BOOT-TEST EXIT' client.log && break
+            grep -qE 'Created: .*textures/atlas|BOOT-TEST EXIT|Failed to create window' client.log && break
             sleep 2
           done
           # Give the title screen time to finish loading (or to crash).
