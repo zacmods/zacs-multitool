@@ -96,7 +96,7 @@ public class MultitoolClient {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 
-		if (player == null || client.gui.screen() != null || !MultitoolConfig.get().switchToWeaponForMobs) {
+		if (player == null || client.screen != null || !MultitoolConfig.get().switchToWeaponForMobs) {
 			return;
 		}
 
