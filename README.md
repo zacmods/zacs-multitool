@@ -63,10 +63,10 @@ To build on your own PC instead, install Java 25 and run `./gradlew build` (`gra
 
 Install **Fabric Loader 0.20.1+** for Minecraft 26.3. Put `zacs-multitool-1.0.1+26.3.jar` and **Fabric API** into your `mods` folder. On a server, the mod must be installed on both the server and every client.
 
-## Before publishing on Modrinth
+## Publishing on CurseForge
 
-- Project name: **Zac's Multitool**. A good Modrinth URL slug is `zacs-multitool`. The internal mod id is `zacs_multitool`; keep it the same in every future version, or existing worlds lose their Multitools.
-- On Modrinth, set the loader to Fabric, the game version to 26.3, and add Fabric API as a required dependency.
+- Project name: **Zac's Multitool**. The internal mod id is `zacs_multitool`; keep it the same in every future version, or existing worlds lose their Multitools.
+- On CurseForge, set the loader to Fabric, the game version to 26.3, and add Fabric API as a required dependency.
 
 ## Notes
 
