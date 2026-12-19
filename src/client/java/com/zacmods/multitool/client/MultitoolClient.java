@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -95,8 +96,7 @@ public class MultitoolClient implements ClientModInitializer {
 				ItemStack held = client.player.getMainHandItem();
 
 				if (MultitoolLogic.isUnfolded(held)) {
-					client.player.setItemInHand(InteractionHand.MAIN_HAND, MultitoolLogic.fold(held));
-					ClientPlayNetworking.send(new MorphPayload(MorphPayload.FOLD));
+					switchTo(client.player, MultitoolLogic.fold(held), MorphPayload.FOLD);
 				}
 			}
 		});
@@ -116,18 +116,23 @@ public class MultitoolClient implements ClientModInitializer {
 
 	/** Switch to {@code type} locally and ask the server to do the same. Does nothing for null. */
 	private static void request(Player player, ToolType type) {
-		if (type == null || player != Minecraft.getInstance().player) {
+		if (type == null || !(player instanceof LocalPlayer local) || local != Minecraft.getInstance().player) {
 			return;
 		}
 
-		ItemStack held = player.getMainHandItem();
+		ItemStack held = local.getMainHandItem();
 		ItemStack result = MultitoolLogic.unfold(held, type);
 
-		if (result == held) {
-			return;
+		if (result != held) {
+			switchTo(local, result, type.ordinal());
 		}
+	}
 
+	private static void switchTo(LocalPlayer player, ItemStack result, int toolId) {
 		player.setItemInHand(InteractionHand.MAIN_HAND, result);
-		ClientPlayNetworking.send(new MorphPayload(type.ordinal()));
+		// Vanilla only reports a hotbar change on the next tick. Report it now, or a switch made
+		// in the same tick would reach the server while it still thinks another slot is selected.
+		player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().getSelectedSlot()));
+		ClientPlayNetworking.send(new MorphPayload(toolId));
 	}
 }
