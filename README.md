@@ -63,10 +63,10 @@ To build on your own PC instead, install Java 25 and run `./gradlew build` (`gra
 
 Install **Fabric Loader 0.20.1+** for Minecraft 26.1. Put `zacs-multitool-1.0.1+26.1.jar` and **Fabric API** into your `mods` folder. On a server, the mod must be installed on both the server and every client.
 
-## Before publishing on Modrinth
+## Publishing on CurseForge
 
-- Project name: **Zac's Multitool**. A good Modrinth URL slug is `zacs-multitool`. The internal mod id is `zacs_multitool`; keep it the same in every future version, or existing worlds lose their Multitools.
-- On Modrinth, set the loader to Fabric, the game version to 26.1, and add Fabric API as a required dependency.
+- Project name: **Zac's Multitool**. The internal mod id is `zacs_multitool`; keep it the same in every future version, or existing worlds lose their Multitools.
+- On CurseForge, set the loader to Fabric, the game version to 26.1, and add Fabric API as a required dependency.
 
 ## Notes
 
@@ -80,7 +80,9 @@ Each jar works with one Minecraft version (and that version's hotfixes, like 26.
 |---|---|---|
 | 26.4 | `main` | `+26.4.jar` |
 | 26.3 | `26.3` | `+26.3.jar` |
+| 26.2 | `26.2` | `+26.2.jar` |
+| 26.1 | `26.1` | `+26.1.jar` |
 
-To build the 26.3 version, run the build on the `26.3` branch (Actions tab → pick the branch), or check it out and run `./gradlew build`.
+To build another version, run the build on its branch (Actions tab → pick the branch), or check it out and run `./gradlew build`.
 
-When the next Minecraft version comes out, first copy `main` to a branch named after the current version (for example `26.4`), then update `main` to the new version. Players on older versions can keep using the older files on CurseForge/Modrinth.
+When the next Minecraft version comes out, first copy `main` to a branch named after the current version (for example `26.4`), then update `main` to the new version. Players on older versions can keep using the older files on CurseForge.
