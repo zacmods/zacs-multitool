@@ -1,6 +1,6 @@
 # Zac's Multitool
 
-By ZacMods. A NeoForge mod for Minecraft **26.4**. One item holds your pickaxe, axe, shovel, hoe, shears and sword, and switches to the right one for whatever you hit or right-click.
+By ZacMods. A NeoForge mod for Minecraft **26.3**. One item holds your pickaxe, axe, shovel, hoe, shears and sword, and switches to the right one for whatever you hit or right-click.
 
 ## In game
 
@@ -53,7 +53,7 @@ The block lists live in `data/zacs_multitool/tags/block/` (`prefer_shears`, `rig
 
 ## Building the .jar on GitHub
 
-Every push builds the mod. Open the **Actions** tab, open the newest *build* run for this branch and download **zacs-multitool-neoforge-jar** under *Artifacts*. Inside is `zacs-multitool-neoforge-1.0.0+26.4.jar`, the mod. (The `-sources.jar` is just the source code.)
+Every push builds the mod. Open the **Actions** tab, open the newest *build* run for this branch and download **zacs-multitool-neoforge-jar** under *Artifacts*. Inside is `zacs-multitool-neoforge-1.0.0+26.3.jar`, the mod. (The `-sources.jar` is just the source code.)
 
 The *Boot test* workflow also starts the mod in a real server and a real client, and checks the tool rules, saving and breaking.
 
@@ -61,7 +61,7 @@ To build on your own PC instead, install Java 25 and run `./gradlew build` (`gra
 
 ## Installing and playing
 
-Install **NeoForge** for Minecraft 26.4 and put `zacs-multitool-neoforge-1.0.0+26.4.jar` into your `mods` folder. Nothing else is needed. On a server, the mod must be installed on both the server and every client.
+Install **NeoForge** for Minecraft 26.3 and put `zacs-multitool-neoforge-1.0.0+26.3.jar` into your `mods` folder. Nothing else is needed. On a server, the mod must be installed on both the server and every client.
 
 ## Minecraft versions
 
