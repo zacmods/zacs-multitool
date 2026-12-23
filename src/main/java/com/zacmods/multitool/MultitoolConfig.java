@@ -9,7 +9,7 @@ import java.nio.file.Path;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-import net.neoforged.fml.loading.FMLPaths;
+import net.minecraftforge.fml.loading.FMLPaths;
 
 /** Settings, stored in config/zacs_multitool.json. */
 public final class MultitoolConfig {

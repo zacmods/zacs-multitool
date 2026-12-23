@@ -1,80 +1,77 @@
 plugins {
-	id 'java-library'
-	id 'net.neoforged.moddev' version '2.0.150'
+	id 'java'
+	id 'net.minecraftforge.gradle' version '[7.0.23,8.0)'
 }
 
 base {
-	archivesName = 'zacs-multitool-neoforge'
+	archivesName = 'zacs-multitool-forge'
 }
 
 java {
 	toolchain.languageVersion = JavaLanguageVersion.of(25)
-	withSourcesJar()
 }
 
-// Automatic checks that run inside a real server (see boot-test.yml). Never part of the finished jar.
-sourceSets {
-	selftest {
-		compileClasspath += sourceSets.main.output
-		runtimeClasspath += sourceSets.main.output
+// Automatic in-game checks, only added when a command has -Ptests. They are never in a normal build.
+def withTests = providers.gradleProperty('tests').present
+
+sourceSets.main {
+	if (withTests) {
+		java.srcDir 'src/selftest/java'
+		resources.srcDir 'src/selftest/resources'
 	}
 }
 
-neoForge {
-	version = project.neo_version
-	addModdingDependenciesTo(sourceSets.selftest)
-
-	mods {
-		zacs_multitool {
-			sourceSet sourceSets.main
-		}
-		multitool_selftest {
-			sourceSet sourceSets.selftest
-		}
-	}
-
+minecraft {
 	runs {
-		client {
-			client()
-			loadedMods = [mods.zacs_multitool]
-		}
-		server {
-			server()
-			programArgument '--nogui'
-			loadedMods = [mods.zacs_multitool]
-		}
-		selftest {
-			server()
-			programArgument '--nogui'
-			loadedMods = [mods.zacs_multitool, mods.multitool_selftest]
-		}
 		configureEach {
-			logLevel = org.slf4j.event.Level.INFO
+			workingDir = layout.projectDirectory.dir('run')
+			systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+			args '--mixin.config=zacs_multitool.mixins.json'
+		}
+
+		register('client')
+
+		register('server') {
+			args '--nogui'
 		}
 	}
 }
 
-// Fills in the version numbers in neoforge.mods.toml.
-def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+repositories {
+	minecraft.mavenizer(it)
+	maven fg.forgeMaven
+	maven fg.minecraftLibsMaven
+	mavenCentral()
+}
+
+dependencies {
+	implementation minecraft.dependency("net.minecraftforge:forge:${forge_version}")
+}
+
+// Fills in the version numbers in mods.toml.
+processResources {
 	def props = [
 		version                : project.version,
-		neo_version_range      : neo_version_range,
-		minecraft_version_range: minecraft_version_range
+		forge_version_range    : forge_version_range,
+		minecraft_version_range: minecraft_version_range,
+		test_mod               : withTests ? file('src/selftest/test-mod.toml').text : ''
 	]
 	inputs.properties props
-	expand props
-	from 'src/main/templates'
-	into 'build/generated/sources/modMetadata'
+	filesMatching('META-INF/mods.toml') {
+		expand props
+	}
 }
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
+	options.release = 25
 }
 
 jar {
 	from('LICENSE') {
 		rename { "${it}_zacs-multitool" }
+	}
+	manifest {
+		attributes 'MixinConfigs': 'zacs_multitool.mixins.json'
 	}
 }
