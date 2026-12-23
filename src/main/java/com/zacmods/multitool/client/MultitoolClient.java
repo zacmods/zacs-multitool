@@ -16,15 +16,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
 import com.zacmods.multitool.MorphPayload;
 import com.zacmods.multitool.MultitoolConfig;
@@ -38,14 +34,17 @@ import com.zacmods.multitool.ToolType;
  * speed is right from the first tick), and tells the server. That message goes out before the
  * vanilla mining/attack/use packet, so the server switches first too.
  */
-@Mod(value = MultitoolMod.MOD_ID, dist = Dist.CLIENT)
-public class MultitoolClient {
-	public MultitoolClient() {
-		NeoForge.EVENT_BUS.addListener(MultitoolClient::onStartMining);
-		NeoForge.EVENT_BUS.addListener(MultitoolClient::onClick);
-		NeoForge.EVENT_BUS.addListener(MultitoolClient::onClientTick);
-		NeoForge.EVENT_BUS.addListener(MultitoolClient::onScreenOpened);
-		NeoForge.EVENT_BUS.addListener(MultitoolClient::onTooltip);
+public final class MultitoolClient {
+	private MultitoolClient() {
+	}
+
+	public static void init() {
+		PlayerInteractEvent.LeftClickBlock.BUS.addListener(MultitoolClient::onStartMining);
+		InputEvent.InteractionKeyMappingTriggered.Attack.BUS.addListener(MultitoolClient::onAttackKey);
+		InputEvent.InteractionKeyMappingTriggered.UseItem.BUS.addListener(MultitoolClient::onUseKey);
+		TickEvent.ClientTickEvent.Post.BUS.addListener(MultitoolClient::onClientTick);
+		ScreenEvent.Init.Post.BUS.addListener(MultitoolClient::onScreenOpened);
+		ItemTooltipEvent.BUS.addListener(MultitoolClient::onTooltip);
 	}
 
 	/** Left-click a block: pick the best tool for mining it. */
@@ -57,10 +56,18 @@ public class MultitoolClient {
 	}
 
 	/**
-	 * Right-clicks, and hitting mobs. NeoForge's own attack and use events come too late: the
+	 * Right-clicks, and hitting mobs. Forge's own attack and use events come too late: the
 	 * attack packet has already been sent, or the held item has already been looked up.
 	 */
-	private static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
+	private static void onAttackKey(InputEvent.InteractionKeyMappingTriggered.Attack event) {
+		onClick(event, true);
+	}
+
+	private static void onUseKey(InputEvent.InteractionKeyMappingTriggered.UseItem event) {
+		onClick(event, false);
+	}
+
+	private static void onClick(InputEvent.InteractionKeyMappingTriggered event, boolean attack) {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 		HitResult hit = client.hitResult;
@@ -71,12 +78,12 @@ public class MultitoolClient {
 
 		ItemStack held = player.getMainHandItem();
 
-		if (event.isAttack()) {
+		if (attack) {
 			// Hit a mob: sword (or axe).
 			if (hit instanceof EntityHitResult entityHit && MultitoolConfig.get().switchToWeaponForMobs) {
 				request(player, MultitoolLogic.bestForAttack(held, entityHit.getEntity()));
 			}
-		} else if (event.isUseItem()) {
+		} else {
 			if (hit instanceof EntityHitResult entityHit) {
 				// Right-click a sheep and similar: shears.
 				request(player, MultitoolLogic.bestForEntityUse(held, entityHit.getEntity()));
@@ -92,7 +99,7 @@ public class MultitoolClient {
 	 * Looking at a mob: get the sword out before the first swing, so its damage and attack
 	 * speed are already in effect when you hit.
 	 */
-	private static void onClientTick(ClientTickEvent.Post event) {
+	private static void onClientTick(TickEvent.ClientTickEvent.Post event) {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 
@@ -152,6 +159,6 @@ public class MultitoolClient {
 		// Vanilla only reports a hotbar change on the next tick. Report it now, or a switch made
 		// in the same tick would reach the server while it still thinks another slot is selected.
 		player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().getSelectedSlot()));
-		ClientPacketDistributor.sendToServer(new MorphPayload(toolId));
+		new MorphPayload(toolId).sendToServer();
 	}
 }

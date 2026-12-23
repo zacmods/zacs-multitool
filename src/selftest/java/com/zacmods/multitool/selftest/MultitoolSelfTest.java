@@ -1,6 +1,9 @@
 package com.zacmods.multitool.selftest;
 
 import java.util.List;
+import java.util.UUID;
+
+import com.mojang.authlib.GameProfile;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,8 +11,10 @@ import org.slf4j.LoggerFactory;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -20,10 +25,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 
 import com.zacmods.multitool.MultitoolConfig;
 import com.zacmods.multitool.MultitoolContents;
@@ -38,7 +42,11 @@ public class MultitoolSelfTest {
 	private int failures;
 
 	public MultitoolSelfTest() {
-		NeoForge.EVENT_BUS.addListener(this::run);
+		if (FMLEnvironment.dist.isClient()) {
+			new ClientCheck();
+		} else {
+			ServerStartedEvent.BUS.addListener(this::run);
+		}
 	}
 
 	private void run(ServerStartedEvent event) {
@@ -49,7 +57,7 @@ public class MultitoolSelfTest {
 			saving(level);
 			check("recipe loaded", event.getServer().getRecipeManager()
 					.byKey(ResourceKey.create(Registries.RECIPE, MultitoolMod.id("multitool"))).isPresent());
-			breaking(FakePlayerFactory.getMinecraft(level));
+			breaking(new TestPlayer(level));
 		} catch (Throwable t) {
 			failures++;
 			LOGGER.error("SELFTEST FAIL: crashed", t);
@@ -130,7 +138,7 @@ public class MultitoolSelfTest {
 		return player.getMainHandItem();
 	}
 
-	private static ItemStack full() {
+	static ItemStack full() {
 		ItemStack multitool = new ItemStack(MultitoolMod.MULTITOOL.get());
 		multitool.set(MultitoolMod.CONTENTS.get(), MultitoolContents.of(List.of(
 				new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_SHOVEL),
@@ -138,7 +146,7 @@ public class MultitoolSelfTest {
 		return multitool;
 	}
 
-	private static BlockState block(String name) {
+	static BlockState block(String name) {
 		return BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(name)).defaultBlockState();
 	}
 
@@ -158,6 +166,17 @@ public class MultitoolSelfTest {
 		} else {
 			failures++;
 			LOGGER.error("SELFTEST FAIL: {}", what);
+		}
+	}
+
+	/** A player with no connection, so messages to it go nowhere. */
+	private static class TestPlayer extends ServerPlayer {
+		TestPlayer(ServerLevel level) {
+			super(level.getServer(), level, new GameProfile(UUID.randomUUID(), "selftest"), ClientInformation.createDefault());
+		}
+
+		@Override
+		public void sendOverlayMessage(Component message) {
 		}
 	}
 }
