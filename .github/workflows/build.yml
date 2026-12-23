@@ -1,5 +1,5 @@
-# Builds the mod on every push and pull request.
-# The finished .jar is attached to the workflow run under "Artifacts".
+# Builds the Forge jar and tests it in a real game, on every push and pull request.
+# The finished jar is on the run's page under "Artifacts".
 
 name: build
 on: [pull_request, push, workflow_dispatch]
@@ -7,22 +7,157 @@ on: [pull_request, push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
-      - name: checkout repository
-        uses: actions/checkout@v6
-      - name: validate gradle wrapper
-        uses: gradle/actions/wrapper-validation@v6
-      - name: setup jdk
-        uses: actions/setup-java@v5
+      - uses: actions/checkout@v6
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v5
         with:
           java-version: '25'
-          distribution: 'microsoft'
-      - name: make gradle wrapper executable
-        run: chmod +x ./gradlew
+          distribution: 'temurin'
       - name: build
-        run: ./gradlew build --stacktrace
-      - name: capture build artifacts
-        uses: actions/upload-artifact@v7
+        run: |
+          chmod +x gradlew
+          ./gradlew build --console=plain || { echo 'Retrying in 60s'; sleep 60; ./gradlew build --console=plain; }
+      - name: check the jar
+        run: |
+          jar=$(ls build/libs/*.jar)
+          [ "$(echo "$jar" | wc -l)" = 1 ]
+          sha256sum "$jar"
+          unzip -l "$jar"
+          unzip -p "$jar" META-INF/mods.toml
+          unzip -p "$jar" META-INF/MANIFEST.MF
+          if unzip -l "$jar" | grep -iE 'selftest|/test/|_test'; then echo "Test code in the jar"; exit 1; fi
+      - uses: actions/upload-artifact@v7
         with:
-          name: zacs-multitool-neoforge-jar
+          name: zacs-multitool-forge
           path: build/libs/
+      - name: check that one jar fits the oldest and newest Forge
+        run: |
+          find build/classes/java/main build/sourcesSets build/sourceSets -name '*.class' 2>/dev/null | sort | xargs sha256sum > "$RUNNER_TEMP/oldest.txt"
+          [ -s "$RUNNER_TEMP/oldest.txt" ]
+          latest=$(grep '^forge_version_latest=' gradle.properties | cut -d= -f2)
+          ./gradlew classes -Pforge_version=$latest --console=plain
+          sha256sum -c --quiet "$RUNNER_TEMP/oldest.txt" && echo "SAME JAR WORKS ON BOTH"
+
+  # Starts a real dedicated server with the mod and runs its checks there.
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        forge: ['26.2-65.1.1', '26.2-65.1.10']
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - name: compile
+        run: |
+          chmod +x gradlew
+          ./gradlew classes -Ptests -Pforge_version=${{ matrix.forge }} --console=plain || { echo 'Retrying in 60s'; sleep 60; ./gradlew classes -Ptests -Pforge_version=${{ matrix.forge }} --console=plain; }
+      - name: run the checks in a real server
+        run: |
+          mkdir -p run
+          echo "eula=true" > run/eula.txt
+          printf 'online-mode=false\n' > run/server.properties
+          (timeout -k 30 900 ./gradlew runServer -Ptests -Pforge_version=${{ matrix.forge }} --console=plain > server.log 2>&1; echo "RUN EXIT $?" >> server.log) &
+          for i in $(seq 1 450); do
+            grep -qE 'SELFTEST (PASSED|FAILED)|RUN EXIT' server.log && break
+            sleep 2
+          done
+          sleep 3
+          grep -E 'SELFTEST|/(ERROR|WARN|FATAL)\]|Exception|Caused by' server.log | head -80 || true
+          grep -q 'SELFTEST PASSED' server.log || { tail -150 server.log; exit 1; }
+          if grep -qE 'InvalidInjectionException|InvalidMixinException|MixinApplyError|MixinTransformerError|Minecraft Crash Report|Mod loading has failed|LoadingFailedException' server.log; then echo "Crash or loading error"; exit 1; fi
+          if grep -E '/(ERROR|WARN)\]' server.log | grep -F 'zacs_multitool' | grep -qiE "fail|couldn|error|invalid|unknown|missing|not find"; then echo "The game reported a problem with the mod's data"; exit 1; fi
+
+
+  # Opens a real game window, creates a world and checks the mod as a player would use it.
+  client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        forge: ['26.2-65.1.1', '26.2-65.1.10']
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - name: compile
+        run: |
+          chmod +x gradlew
+          ./gradlew classes -Ptests -Pforge_version=${{ matrix.forge }} --console=plain || { echo 'Retrying in 60s'; sleep 60; ./gradlew classes -Ptests -Pforge_version=${{ matrix.forge }} --console=plain; }
+      - name: install a virtual screen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb imagemagick mesa-utils libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 > /dev/null
+      - name: check the mod in the real game
+        env:
+          DISPLAY: ':99'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SDL_VIDEO_FORCE_EGL: '1'
+          SDL_VIDEO_X11_FORCE_EGL: '1'
+        run: |
+          mkdir -p run/config
+          printf 'onboardAccessibility:false\ntutorialStep:none\nnarrator:0\nrenderDistance:2\nsimulationDistance:5\nsoundCategory_master:0.0\npreferredGraphicsBackend:opengl\npauseOnLostFocus:false\n' > run/options.txt
+          printf 'earlyWindowControl = false\n' > run/config/fml.toml
+          Xvfb :99 -screen 0 1280x720x24+32 -ac +extension GLX +extension RANDR +render -noreset > xvfb.log 2>&1 &
+          sleep 3
+          (timeout -k 30 1200 ./gradlew runClient -Ptests -Pforge_version=${{ matrix.forge }} --console=plain > client.log 2>&1; echo "RUN EXIT $?" >> client.log) &
+          for i in $(seq 1 600); do
+            grep -qE 'CLIENT CHECK (OK|FAILED)|RUN EXIT' client.log && break
+            sleep 2
+          done
+          import -window root screen.png || true
+          grep -E 'CLIENT CHECK|Screen opened|Pressing|/(ERROR|WARN|FATAL)\]|Exception|Caused by' client.log | head -80 || true
+          convert screen.png -resize 640x -quality 60 screen.jpg || true
+          # The picture as text, for reading straight from the log.
+          echo "PICTURE $(base64 -w0 screen.jpg)"
+          grep -q 'CLIENT CHECK OK' client.log || { tail -150 client.log; exit 1; }
+          if grep -qE 'InvalidInjectionException|InvalidMixinException|MixinApplyError|MixinTransformerError|Minecraft Crash Report|Mod loading has failed|LoadingFailedException' client.log; then echo "Crash or loading error"; exit 1; fi
+          if grep -E '/(ERROR|WARN)\]' client.log | grep -F 'zacs_multitool' | grep -qiE "fail|couldn|error|invalid|unknown|missing|not find"; then echo "The game reported a problem with the mod's assets"; exit 1; fi
+
+  # Puts the finished jar into a normally installed Forge server, the way people will use it.
+  installed:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        forge: ['26.2-65.1.1', '26.2-65.1.10']
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - uses: actions/download-artifact@v7
+        with:
+          name: zacs-multitool-forge
+          path: mods
+      - name: install Forge and start the server with the jar
+        run: |
+          f=${{ matrix.forge }}
+          curl -fsSL --retry 5 -o installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/$f/forge-$f-installer.jar"
+          java -jar installer.jar --installServer > install.log 2>&1 || { tail -50 install.log; exit 1; }
+          ls mods
+          echo "eula=true" > eula.txt
+          printf 'online-mode=false\n' > server.properties
+          echo "-Xmx2G -Dmixin.debug.verbose=true" > user_jvm_args.txt
+          mkfifo in; (timeout -k 30 600 bash run.sh --nogui < in > server.log 2>&1; echo "RUN EXIT $?" >> server.log) &
+          exec 3> in
+          for i in $(seq 1 280); do grep -qE 'Done \([0-9.]+s\)|RUN EXIT' server.log && break; sleep 2; done
+          echo 'forceload add 0 0' >&3; sleep 5
+          echo 'summon item 0 100 0 {Item:{id:"zacs_multitool:multitool",count:1}}' >&3; sleep 5
+          echo 'stop' >&3
+          for i in $(seq 1 30); do grep -q 'RUN EXIT' server.log && break; sleep 2; done
+          grep -E '/(ERROR|WARN|FATAL)\]|Summoned new .*Multitool|Mixing ItemStackMixin from zacs_multitool.mixins.json into net.minecraft.world.item.ItemStack|RUN EXIT|Caused by' server.log | head -60 || true
+          for want in 'Done \(' 'Summoned new .*Multitool' 'Mixing ItemStackMixin from zacs_multitool.mixins.json into net.minecraft.world.item.ItemStack'; do grep -qE "$want" server.log || { echo "Missing: $want"; tail -100 server.log; exit 1; }; done
+          if grep -qE 'InvalidInjectionException|InvalidMixinException|MixinApplyError|MixinTransformerError|Minecraft Crash Report|Mod loading has failed|LoadingFailedException' server.log; then echo "Crash or loading error"; exit 1; fi
+          echo "FINISHED JAR WORKS ON FORGE $f"
