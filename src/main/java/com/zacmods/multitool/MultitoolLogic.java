@@ -5,12 +5,12 @@ import java.util.List;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Shearable;
+import net.minecraft.world.item.HoneycombItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
-
-import net.neoforged.neoforge.common.DataMapHooks;
-import net.neoforged.neoforge.common.IShearable;
 
 /**
  * Everything the multitool does to item stacks, with no side effects. Client and server both
@@ -292,8 +292,7 @@ public final class MultitoolLogic {
 
 	/** Picks shears for right-clicking a sheep, mooshroom, snow golem and the like. */
 	public static ToolType bestForEntityUse(ItemStack held, Entity target) {
-		if (isMultitool(held) && target instanceof IShearable shearable
-				&& shearable.isShearable(null, held, target.level(), target.blockPosition())) {
+		if (isMultitool(held) && target instanceof Shearable shearable && shearable.readyForShearing()) {
 			return firstAvailable(held, ToolType.SHEARS);
 		}
 
@@ -301,8 +300,8 @@ public final class MultitoolLogic {
 	}
 
 	private static boolean isScrapableCopper(Block block) {
-		return DataMapHooks.getPreviousOxidizedStage(block) != null
-				|| DataMapHooks.getBlockUnwaxed(block) != null;
+		return WeatheringCopper.PREVIOUS_BY_BLOCK.get().containsKey(block)
+				|| HoneycombItem.WAX_OFF_BY_BLOCK.get().containsKey(block);
 	}
 
 	/** First listed type the multitool has; null if none, or if that one is already in hand. */
