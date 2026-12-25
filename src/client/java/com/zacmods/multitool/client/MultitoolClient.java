@@ -81,7 +81,7 @@ public class MultitoolClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			LocalPlayer player = client.player;
 
-			if (player == null || client.gui.screen() != null || !MultitoolConfig.get().switchToWeaponForMobs) {
+			if (player == null || client.screen != null || !MultitoolConfig.get().switchToWeaponForMobs) {
 				return;
 			}
 
@@ -132,7 +132,7 @@ public class MultitoolClient implements ClientModInitializer {
 		player.setItemInHand(InteractionHand.MAIN_HAND, result);
 		// Vanilla only reports a hotbar change on the next tick. Report it now, or a switch made
 		// in the same tick would reach the server while it still thinks another slot is selected.
-		player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().getSelectedSlot()));
+		player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
 		ClientPlayNetworking.send(new MorphPayload(toolId));
 	}
 }

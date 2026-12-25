@@ -6,9 +6,7 @@ import org.slf4j.LoggerFactory;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -18,8 +16,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
@@ -36,28 +34,25 @@ public class MultitoolMod implements ModInitializer {
 					.build()
 	);
 
-	public static final ResourceKey<Item> MULTITOOL_KEY = ResourceKey.create(Registries.ITEM, id("multitool"));
-
 	public static final Item MULTITOOL = Registry.register(
 			BuiltInRegistries.ITEM,
-			MULTITOOL_KEY,
+			id("multitool"),
 			new MultitoolItem(new Item.Properties()
-					.setId(MULTITOOL_KEY)
 					.stacksTo(1)
 					.component(CONTENTS, MultitoolContents.EMPTY))
 	);
 
-	public static Identifier id(String path) {
-		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	public static ResourceLocation id(String path) {
+		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
 	}
 
 	@Override
 	public void onInitialize() {
 		MultitoolConfig.load();
 
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> output.accept(MULTITOOL));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> entries.accept(MULTITOOL));
 
-		PayloadTypeRegistry.serverboundPlay().register(MorphPayload.TYPE, MorphPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(MorphPayload.TYPE, MorphPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(MorphPayload.TYPE, (payload, context) -> handleMorph(context.player(), payload.toolId()));
 
 		ServerTickEvents.END_SERVER_TICK.register(MultitoolMod::foldIdleMultitools);
@@ -90,7 +85,7 @@ public class MultitoolMod implements ModInitializer {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			Inventory inventory = player.getInventory();
 			boolean menuOpen = player.containerMenu != player.inventoryMenu;
-			int selected = inventory.getSelectedSlot();
+			int selected = inventory.selected;
 
 			for (int i = 0; i < inventory.getContainerSize(); i++) {
 				if (i == selected && !menuOpen) {
