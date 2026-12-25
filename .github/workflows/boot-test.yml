@@ -22,28 +22,29 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Boot a dedicated server
+      - name: Boot a dedicated server and run the self-test
         run: |
           chmod +x gradlew
           ./gradlew classes --console=plain -q
           mkdir -p run
           echo "eula=true" > run/eula.txt
           printf 'online-mode=false\n' > run/server.properties
-          (timeout -k 30 600 ./gradlew runServer --args="--nogui" --console=plain > server.log 2>&1; echo "BOOT-TEST EXIT $?" >> server.log) &
+          (timeout -k 30 600 ./gradlew runSelftest --console=plain > server.log 2>&1; echo "BOOT-TEST EXIT $?" >> server.log) &
           for i in $(seq 1 280); do
-            grep -qE 'Done \([0-9.]+s\)|BOOT-TEST EXIT' server.log && break
+            grep -qE 'SELFTEST (PASSED|FAILED)|BOOT-TEST EXIT' server.log && break
             sleep 2
           done
           sleep 5
-          pkill -f 'devlaunchinjector|KnotServer|runServer' || true
+          pkill -f 'devlaunchinjector|KnotServer|runSelftest' || true
           sleep 3
           echo "---- errors and warnings ----"
-          grep -E '/(ERROR|WARN)\]|Exception|Caused by|Mixin' server.log | grep -vE 'Could not find a valid server icon|You are running in offline mode' | head -80 || true
+          grep -E 'SELFTEST|/(ERROR|WARN)\]|Exception|Caused by|Mixin' server.log | grep -vE 'Could not find a valid server icon|You are running in offline mode' | head -80 || true
           echo "---- checks ----"
           grep -qE 'Done \([0-9.]+s\)' server.log || { echo "Server never finished starting"; tail -60 server.log; exit 1; }
+          grep -q 'SELFTEST PASSED' server.log || { echo "Self-test failed"; grep -E 'SELFTEST FAIL' -A3 server.log | head -40; exit 1; }
           if grep -qE 'InvalidInjectionException|InvalidMixinException|MixinApplyError|MixinTransformerError|Mixin apply.*failed|Minecraft Crash Report' server.log; then echo "Mixin error or crash"; exit 1; fi
           if grep -E '/(ERROR|WARN)\]' server.log | grep -F "$MOD_ID" | grep -qiE "fail|couldn|error|invalid|unknown|missing"; then echo "The game reported a problem with ${MOD_ID}'s data"; exit 1; fi
-          echo "Server started cleanly with $MOD_ID"
+          echo "Server started cleanly with $MOD_ID; self-test passed $(grep -c 'SELFTEST ok' server.log) checks"
 
   client:
     runs-on: ubuntu-latest
