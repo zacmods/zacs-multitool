@@ -102,7 +102,7 @@ public class MultitoolClient implements ClientModInitializer {
 		});
 
 		// An unfolded multitool looks like the plain tool, so its tooltip lists what's inside.
-		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+		ItemTooltipCallback.EVENT.register((stack, flag, lines) -> {
 			if (!MultitoolLogic.isUnfolded(stack)) {
 				return;
 			}
@@ -133,6 +133,6 @@ public class MultitoolClient implements ClientModInitializer {
 		// Vanilla only reports a hotbar change on the next tick. Report it now, or a switch made
 		// in the same tick would reach the server while it still thinks another slot is selected.
 		player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
-		ClientPlayNetworking.send(new MorphPayload(toolId));
+		ClientPlayNetworking.send(MorphPayload.ID, MorphPayload.write(toolId));
 	}
 }

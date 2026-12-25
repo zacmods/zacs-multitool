@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.minecraft.core.Registry;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -18,32 +17,20 @@ import net.minecraft.world.item.ItemStack;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 public class MultitoolMod implements ModInitializer {
 	public static final String MOD_ID = "zacs_multitool";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	public static final DataComponentType<MultitoolContents> CONTENTS = Registry.register(
-			BuiltInRegistries.DATA_COMPONENT_TYPE,
-			id("contents"),
-			DataComponentType.<MultitoolContents>builder()
-					.persistent(MultitoolContents.CODEC)
-					.networkSynchronized(MultitoolContents.STREAM_CODEC)
-					.build()
-	);
-
 	public static final Item MULTITOOL = Registry.register(
 			BuiltInRegistries.ITEM,
 			id("multitool"),
-			new MultitoolItem(new Item.Properties()
-					.stacksTo(1)
-					.component(CONTENTS, MultitoolContents.EMPTY))
+			new MultitoolItem(new Item.Properties().stacksTo(1))
 	);
 
 	public static ResourceLocation id(String path) {
-		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+		return new ResourceLocation(MOD_ID, path);
 	}
 
 	@Override
@@ -52,8 +39,12 @@ public class MultitoolMod implements ModInitializer {
 
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> entries.accept(MULTITOOL));
 
-		PayloadTypeRegistry.playC2S().register(MorphPayload.TYPE, MorphPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(MorphPayload.TYPE, (payload, context) -> handleMorph(context.player(), payload.toolId()));
+		// Arrives on the network thread. Running it on the server thread keeps it in order with
+		// the vanilla packets that follow it, which are queued there the same way.
+		ServerPlayNetworking.registerGlobalReceiver(MorphPayload.ID, (server, player, handler, buf, responseSender) -> {
+			int toolId = MorphPayload.read(buf);
+			server.execute(() -> handleMorph(player, toolId));
+		});
 
 		ServerTickEvents.END_SERVER_TICK.register(MultitoolMod::foldIdleMultitools);
 
