@@ -1,6 +1,7 @@
 plugins {
 	id 'java'
-	id 'net.minecraftforge.gradle' version '[7.0.23,8.0)'
+	id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+	id 'org.spongepowered.mixin' version '0.7.+'
 }
 
 base {
@@ -8,11 +9,11 @@ base {
 }
 
 java {
-	toolchain.languageVersion = JavaLanguageVersion.of(25)
+	toolchain.languageVersion = JavaLanguageVersion.of(17)
 }
 
 // Automatic in-game checks, only added when a command has -Ptests. They are never in a normal build.
-def withTests = providers.gradleProperty('tests').present
+def withTests = project.hasProperty('tests')
 
 sourceSets.main {
 	if (withTests) {
@@ -22,30 +23,46 @@ sourceSets.main {
 }
 
 minecraft {
+	mappings channel: 'official', version: minecraft_version
+
 	runs {
 		configureEach {
-			workingDir = layout.projectDirectory.dir('run')
-			systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
-			args '--mixin.config=zacs_multitool.mixins.json'
+			workingDirectory project.file('run')
+			property 'forge.logging.console.level', 'info'
+			// In development the game runs with Mojang's names, so the refmap (written for the
+			// released jar's names) has to be translated back.
+			property 'mixin.env.remapRefMap', 'true'
+			property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+			args '--mixin.config', 'zacs_multitool.mixins.json'
+
+			mods {
+				zacs_multitool {
+					source sourceSets.main
+				}
+			}
 		}
 
-		register('client')
+		client {
+		}
 
-		register('server') {
+		server {
 			args '--nogui'
 		}
 	}
 }
 
+// Writes the refmap that lets the mixin find its target in the released (SRG-named) game.
+mixin {
+	add sourceSets.main, 'zacs_multitool.refmap.json'
+}
+
 repositories {
-	minecraft.mavenizer(it)
-	maven fg.forgeMaven
-	maven fg.minecraftLibsMaven
 	mavenCentral()
 }
 
 dependencies {
-	implementation minecraft.dependency("net.minecraftforge:forge:${forge_version}")
+	minecraft "net.minecraftforge:forge:${forge_version}"
+	annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
 // Fills in the version numbers in mods.toml.
@@ -64,7 +81,7 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
-	options.release = 25
+	options.release = 17
 }
 
 jar {
@@ -74,4 +91,6 @@ jar {
 	manifest {
 		attributes 'MixinConfigs': 'zacs_multitool.mixins.json'
 	}
+	// The released jar uses the game's runtime (SRG) names.
+	finalizedBy 'reobfJar'
 }

@@ -9,22 +9,20 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ClientInformation;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
@@ -45,7 +43,7 @@ public class MultitoolSelfTest {
 		if (FMLEnvironment.dist.isClient()) {
 			new ClientCheck();
 		} else {
-			ServerStartedEvent.BUS.addListener(this::run);
+			MinecraftForge.EVENT_BUS.addListener(this::run);
 		}
 	}
 
@@ -56,7 +54,7 @@ public class MultitoolSelfTest {
 			choosing(level);
 			saving(level);
 			check("recipe loaded", event.getServer().getRecipeManager()
-					.byKey(ResourceKey.create(Registries.RECIPE, MultitoolMod.id("multitool"))).isPresent());
+					.byKey(MultitoolMod.id("multitool")).isPresent());
 			breaking(new TestPlayer(level));
 		} catch (Throwable t) {
 			failures++;
@@ -90,8 +88,7 @@ public class MultitoolSelfTest {
 		uses(full, "copper_block", false, null);
 		uses(full, "pumpkin", false, ToolType.SHEARS);
 
-		Entity sheep = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("sheep"))
-				.create(level, EntitySpawnReason.COMMAND);
+		Entity sheep = EntityType.SHEEP.create(level);
 		check("shears for sheep", MultitoolLogic.bestForEntityUse(full, sheep) == ToolType.SHEARS);
 		check("sword for mobs", MultitoolLogic.bestForAttack(full, sheep) == ToolType.SWORD);
 	}
@@ -101,9 +98,7 @@ public class MultitoolSelfTest {
 		check("turns into the real tool", held.is(Items.IRON_AXE) && MultitoolLogic.isUnfolded(held));
 		check("folds back in the same order", ItemStack.matches(MultitoolLogic.fold(held), full()));
 
-		var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		var saved = ItemStack.CODEC.encodeStart(ops, held).getOrThrow();
-		check("survives saving", ItemStack.matches(ItemStack.CODEC.parse(ops, saved).getOrThrow(), held));
+		check("survives saving", ItemStack.matches(ItemStack.of(held.save(new CompoundTag())), held));
 	}
 
 	/** The important one: other stored tools must never vanish with the tool that breaks. */
@@ -134,20 +129,20 @@ public class MultitoolSelfTest {
 		ItemStack held = MultitoolLogic.unfold(full(), ToolType.PICKAXE);
 		held.setDamageValue(held.getMaxDamage() - 2);
 		player.setItemInHand(InteractionHand.MAIN_HAND, held);
-		held.hurtAndBreak(5, player, EquipmentSlot.MAINHAND);
+		held.hurtAndBreak(5, player, p -> p.broadcastBreakEvent(EquipmentSlot.MAINHAND));
 		return player.getMainHandItem();
 	}
 
 	static ItemStack full() {
 		ItemStack multitool = new ItemStack(MultitoolMod.MULTITOOL.get());
-		multitool.set(MultitoolMod.CONTENTS.get(), MultitoolContents.of(List.of(
+		MultitoolContents.of(List.of(
 				new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_SHOVEL),
-				new ItemStack(Items.IRON_HOE), new ItemStack(Items.SHEARS), new ItemStack(Items.IRON_SWORD)), -1));
+				new ItemStack(Items.IRON_HOE), new ItemStack(Items.SHEARS), new ItemStack(Items.IRON_SWORD)), -1).writeTo(multitool);
 		return multitool;
 	}
 
 	static BlockState block(String name) {
-		return BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(name)).defaultBlockState();
+		return BuiltInRegistries.BLOCK.get(new ResourceLocation(name)).defaultBlockState();
 	}
 
 	private void mines(ItemStack held, String block, ToolType expected) {
@@ -172,11 +167,11 @@ public class MultitoolSelfTest {
 	/** A player with no connection, so messages to it go nowhere. */
 	private static class TestPlayer extends ServerPlayer {
 		TestPlayer(ServerLevel level) {
-			super(level.getServer(), level, new GameProfile(UUID.randomUUID(), "selftest"), ClientInformation.createDefault());
+			super(level.getServer(), level, new GameProfile(UUID.randomUUID(), "selftest"));
 		}
 
 		@Override
-		public void sendOverlayMessage(Component message) {
+		public void displayClientMessage(Component message, boolean overlay) {
 		}
 	}
 }

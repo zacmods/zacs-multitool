@@ -3,63 +3,103 @@ package com.zacmods.multitool;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 
 /**
- * Data component holding the tools stored in a multitool.
+ * The tools stored in a multitool, kept in the stack's NBT under {@link #TAG}.
  *
  * <p>On the multitool item itself ("folded" form), {@code tools} is every stored tool and
  * {@code activeIndex} is -1.
  *
  * <p>While the multitool is in use it has turned into one of its real tools (say, a diamond
- * pickaxe). That stack carries this component too: {@code tools} holds the <em>other</em> tools
+ * pickaxe). That stack carries this data too: {@code tools} holds the <em>other</em> tools
  * and {@code activeIndex} is where the tool in hand slots back into the list, so the order
  * never changes.
+ *
+ * <p>Minecraft 1.20.1 compares stacks by their NBT, so a multitool syncs and compares like
+ * any other item. Every tool passes through save-and-load once on the way in, so a tool
+ * reads back exactly as it was written and repeated folding never changes the NBT.
  */
-public record MultitoolContents(List<ItemStackTemplate> tools, int activeIndex) {
+public record MultitoolContents(List<ItemStack> tools, int activeIndex) {
+	public static final String TAG = "zacs_multitool:contents";
+	private static final String TOOLS = "Tools";
+	private static final String ACTIVE_INDEX = "ActiveIndex";
+
 	public static final MultitoolContents EMPTY = new MultitoolContents(List.of(), -1);
 
-	public static final Codec<MultitoolContents> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			ItemStackTemplate.CODEC.listOf().optionalFieldOf("tools", List.of()).forGetter(MultitoolContents::tools),
-			Codec.INT.optionalFieldOf("active_index", -1).forGetter(MultitoolContents::activeIndex)
-	).apply(instance, MultitoolContents::new));
-
-	public static final StreamCodec<RegistryFriendlyByteBuf, MultitoolContents> STREAM_CODEC = StreamCodec.composite(
-			ItemStackTemplate.STREAM_CODEC.apply(ByteBufCodecs.list()), MultitoolContents::tools,
-			ByteBufCodecs.VAR_INT, MultitoolContents::activeIndex,
-			MultitoolContents::new
-	);
-
 	public MultitoolContents {
-		tools = List.copyOf(tools);
-	}
+		List<ItemStack> copies = new ArrayList<>(tools.size());
 
-	public static MultitoolContents of(List<ItemStack> stacks, int activeIndex) {
-		List<ItemStackTemplate> templates = new ArrayList<>(stacks.size());
-
-		for (ItemStack stack : stacks) {
+		for (ItemStack stack : tools) {
 			if (!stack.isEmpty()) {
-				templates.add(ItemStackTemplate.fromNonEmptyStack(stack));
+				copies.add(normalized(stack));
 			}
 		}
 
-		return new MultitoolContents(templates, activeIndex);
+		tools = List.copyOf(copies);
+	}
+
+	public static MultitoolContents of(List<ItemStack> stacks, int activeIndex) {
+		return new MultitoolContents(stacks, activeIndex);
 	}
 
 	public List<ItemStack> createStacks() {
 		List<ItemStack> stacks = new ArrayList<>(tools.size() + 1);
 
-		for (ItemStackTemplate template : tools) {
-			stacks.add(template.create());
+		for (ItemStack stack : tools) {
+			stacks.add(stack.copy());
 		}
 
 		return stacks;
+	}
+
+	/** True if {@code stack} carries multitool data. */
+	public static boolean isOn(ItemStack stack) {
+		CompoundTag tag = stack.getTag();
+		return tag != null && tag.contains(TAG, Tag.TAG_COMPOUND);
+	}
+
+	/** The multitool data on {@code stack}, or null if it has none. */
+	public static MultitoolContents get(ItemStack stack) {
+		if (!isOn(stack)) {
+			return null;
+		}
+
+		CompoundTag data = stack.getTag().getCompound(TAG);
+		ListTag list = data.getList(TOOLS, Tag.TAG_COMPOUND);
+		List<ItemStack> tools = new ArrayList<>(list.size());
+
+		for (int i = 0; i < list.size(); i++) {
+			tools.add(ItemStack.of(list.getCompound(i)));
+		}
+
+		int active = data.contains(ACTIVE_INDEX, Tag.TAG_INT) ? data.getInt(ACTIVE_INDEX) : -1;
+		return new MultitoolContents(tools, active);
+	}
+
+	/** Writes this data onto {@code stack}, replacing any that was there. */
+	public void writeTo(ItemStack stack) {
+		ListTag list = new ListTag();
+
+		for (ItemStack tool : tools) {
+			list.add(tool.save(new CompoundTag()));
+		}
+
+		CompoundTag data = new CompoundTag();
+		data.put(TOOLS, list);
+		data.putInt(ACTIVE_INDEX, activeIndex);
+		stack.getOrCreateTag().put(TAG, data);
+	}
+
+	/** Removes the multitool data from {@code stack}, leaving no empty tag behind. */
+	public static void removeFrom(ItemStack stack) {
+		stack.removeTagKey(TAG);
+	}
+
+	private static ItemStack normalized(ItemStack stack) {
+		return ItemStack.of(stack.save(new CompoundTag()));
 	}
 }

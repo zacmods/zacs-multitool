@@ -34,7 +34,7 @@ public final class MultitoolLogic {
 	}
 
 	public static boolean isUnfolded(ItemStack stack) {
-		return !stack.isEmpty() && !stack.is(MultitoolMod.MULTITOOL.get()) && stack.has(MultitoolMod.CONTENTS.get());
+		return !stack.isEmpty() && !stack.is(MultitoolMod.MULTITOOL.get()) && MultitoolContents.isOn(stack);
 	}
 
 	public static boolean isMultitool(ItemStack stack) {
@@ -43,7 +43,7 @@ public final class MultitoolLogic {
 
 	/** The tool type of a loose tool that could be put in a multitool, or null. */
 	public static ToolType loadableType(ItemStack stack) {
-		if (stack.isEmpty() || stack.getCount() != 1 || stack.has(MultitoolMod.CONTENTS.get()) || stack.is(MultitoolMod.MULTITOOL.get())) {
+		if (stack.isEmpty() || stack.getCount() != 1 || MultitoolContents.isOn(stack) || stack.is(MultitoolMod.MULTITOOL.get())) {
 			return null;
 		}
 
@@ -56,7 +56,7 @@ public final class MultitoolLogic {
 	}
 
 	private static MultitoolContents contents(ItemStack stack) {
-		MultitoolContents contents = stack.get(MultitoolMod.CONTENTS.get());
+		MultitoolContents contents = MultitoolContents.get(stack);
 		return contents != null ? contents : MultitoolContents.EMPTY;
 	}
 
@@ -75,7 +75,7 @@ public final class MultitoolLogic {
 
 		if (isUnfolded(held)) {
 			ItemStack active = held.copy();
-			active.remove(MultitoolMod.CONTENTS.get());
+			MultitoolContents.removeFrom(active);
 			tools.add(activeIndex(held), active);
 		}
 
@@ -86,13 +86,13 @@ public final class MultitoolLogic {
 	public static ItemStack build(List<ItemStack> tools, int active) {
 		if (active < 0 || active >= tools.size()) {
 			ItemStack folded = new ItemStack(MultitoolMod.MULTITOOL.get());
-			folded.set(MultitoolMod.CONTENTS.get(), MultitoolContents.of(tools, -1));
+			MultitoolContents.of(tools, -1).writeTo(folded);
 			return folded;
 		}
 
 		List<ItemStack> others = new ArrayList<>(tools);
 		ItemStack inHand = others.remove(active).copy();
-		inHand.set(MultitoolMod.CONTENTS.get(), MultitoolContents.of(others, active));
+		MultitoolContents.of(others, active).writeTo(inHand);
 		return inHand;
 	}
 
@@ -177,7 +177,7 @@ public final class MultitoolLogic {
 			tools.add(tool.copy());
 		}
 
-		folded.set(MultitoolMod.CONTENTS.get(), MultitoolContents.of(tools, -1));
+		MultitoolContents.of(tools, -1).writeTo(folded);
 		return replaced;
 	}
 
@@ -194,7 +194,7 @@ public final class MultitoolLogic {
 		}
 
 		ItemStack removed = tools.remove(tools.size() - 1);
-		folded.set(MultitoolMod.CONTENTS.get(), MultitoolContents.of(tools, -1));
+		MultitoolContents.of(tools, -1).writeTo(folded);
 		return removed;
 	}
 

@@ -1,7 +1,6 @@
 package com.zacmods.multitool;
 
 import java.util.List;
-import java.util.function.Consumer;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -13,7 +12,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.Level;
 
 /**
  * The folded multitool. Loads like a bundle:
@@ -96,12 +95,12 @@ public class MultitoolItem extends Item {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
 		List<ItemStack> tools = MultitoolLogic.allTools(stack);
-		MultitoolTooltip.addToolLines(tools, null, builder);
+		MultitoolTooltip.addToolLines(tools, null, lines::add);
 
-		builder.accept(Component.translatable("tooltip.zacs_multitool.hint.add").withStyle(ChatFormatting.DARK_GRAY));
-		builder.accept(Component.translatable("tooltip.zacs_multitool.hint.remove").withStyle(ChatFormatting.DARK_GRAY));
+		lines.add(Component.translatable("tooltip.zacs_multitool.hint.add").withStyle(ChatFormatting.DARK_GRAY));
+		lines.add(Component.translatable("tooltip.zacs_multitool.hint.remove").withStyle(ChatFormatting.DARK_GRAY));
 	}
 
 	private static void playInsertSound(Player player) {

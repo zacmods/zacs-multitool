@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 
@@ -43,9 +44,9 @@ final class ClientCheck {
 
 	ClientCheck() {
 		new WorldOpener();
-		PlayerEvent.PlayerLoggedInEvent.BUS.addListener(this::onJoin);
-		TickEvent.ServerTickEvent.Post.BUS.addListener(this::onServerTick);
-		TickEvent.ClientTickEvent.Post.BUS.addListener(this::onClientTick);
+		MinecraftForge.EVENT_BUS.addListener(this::onJoin);
+		MinecraftForge.EVENT_BUS.addListener(this::onServerTick);
+		MinecraftForge.EVENT_BUS.addListener(this::onClientTick);
 	}
 
 	private void onJoin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -60,8 +61,8 @@ final class ClientCheck {
 		step = next;
 	}
 
-	private void onServerTick(TickEvent.ServerTickEvent.Post event) {
-		if (player == null || ++serverTicks < (step == Step.WAIT ? 100 : 40)) {
+	private void onServerTick(TickEvent.ServerTickEvent event) {
+		if (event.phase != TickEvent.Phase.END || player == null || ++serverTicks < (step == Step.WAIT ? 100 : 40)) {
 			return;
 		}
 
@@ -111,17 +112,17 @@ final class ClientCheck {
 		}
 	}
 
-	private void onClientTick(TickEvent.ClientTickEvent.Post event) {
+	private void onClientTick(TickEvent.ClientTickEvent event) {
 		Minecraft client = Minecraft.getInstance();
 
-		if (client.player == null || client.level == null || ++clientTicks < 40) {
+		if (event.phase != TickEvent.Phase.END || client.player == null || client.level == null || ++clientTicks < 40) {
 			return;
 		}
 
 		switch (step) {
 			case READY_TO_MINE -> {
 				if (MultitoolLogic.isFolded(client.player.getInventory().getItem(SLOT)) && !client.level.getBlockState(leaves).isAir()) {
-					client.player.getInventory().setSelectedSlot(SLOT);
+					client.player.getInventory().selected = SLOT;
 					client.gameMode.startDestroyBlock(leaves, Direction.UP);
 					check("client switched to the shears", MultitoolLogic.activeType(client.player.getMainHandItem()) == ToolType.SHEARS);
 					client.player.setXRot(90.0F);
