@@ -21,10 +21,10 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.zacmods.multitool.MorphPayload;
 import com.zacmods.multitool.MultitoolConfig;
@@ -151,7 +151,7 @@ public class MultitoolClient {
 		player.setItemInHand(InteractionHand.MAIN_HAND, result);
 		// Vanilla only reports a hotbar change on the next tick. Report it now, or a switch made
 		// in the same tick would reach the server while it still thinks another slot is selected.
-		player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().getSelectedSlot()));
-		ClientPacketDistributor.sendToServer(new MorphPayload(toolId));
+		player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
+		PacketDistributor.sendToServer(new MorphPayload(toolId));
 	}
 }

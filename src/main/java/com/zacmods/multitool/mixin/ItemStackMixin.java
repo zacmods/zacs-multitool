@@ -8,9 +8,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import com.zacmods.multitool.MultitoolConfig;
@@ -27,16 +29,22 @@ import com.zacmods.multitool.MultitoolLogic;
  *   tools takes its place in your hand.</li>
  * </ul>
  *
- * <p>NeoForge has two applyDamage methods. All damage goes through the LivingEntity one; the
- * ServerPlayer one is an unused leftover, so the full method signature below matters.
+ * <p>NeoForge 21.1 adds a {@code hurtAndBreak(int, ServerLevel, LivingEntity, Consumer)} that all
+ * item damage goes through (the vanilla ServerPlayer one forwards to it), so the full method
+ * signature below matters. The hook point is its {@code shrink(1)} call, which only runs once
+ * Unbreaking has been applied and the new damage has reached the maximum.
  */
 @Mixin(ItemStack.class)
 public abstract class ItemStackMixin {
-	@Inject(method = "applyDamage(ILnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Consumer;)V", at = @At("HEAD"), cancellable = true)
-	private void zacs_multitool$beforeBreak(int newDamage, LivingEntity owner, Consumer<?> onBreak, CallbackInfo ci) {
+	@Inject(
+			method = "hurtAndBreak(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Consumer;)V",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;shrink(I)V"),
+			cancellable = true
+	)
+	private void zacs_multitool$beforeBreak(int amount, ServerLevel level, LivingEntity owner, Consumer<Item> onBreak, CallbackInfo ci) {
 		ItemStack self = (ItemStack) (Object) this;
 
-		if (!(owner instanceof ServerPlayer player) || !MultitoolLogic.isUnfolded(self) || newDamage < self.getMaxDamage()) {
+		if (!(owner instanceof ServerPlayer player) || !MultitoolLogic.isUnfolded(self)) {
 			return;
 		}
 
@@ -53,7 +61,7 @@ public abstract class ItemStackMixin {
 		if (MultitoolConfig.get().protectToolsFromBreaking) {
 			self.setDamageValue(self.getMaxDamage() - 1);
 			player.setItemInHand(hand, MultitoolLogic.fold(self));
-			player.sendOverlayMessage(Component.translatable("message.zacs_multitool.protected", self.getHoverName()));
+			player.displayClientMessage(Component.translatable("message.zacs_multitool.protected", self.getHoverName()), true);
 			ci.cancel();
 			return;
 		}

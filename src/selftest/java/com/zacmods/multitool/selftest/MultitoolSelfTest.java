@@ -6,15 +6,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -48,7 +46,7 @@ public class MultitoolSelfTest {
 			choosing(level);
 			saving(level);
 			check("recipe loaded", event.getServer().getRecipeManager()
-					.byKey(ResourceKey.create(Registries.RECIPE, MultitoolMod.id("multitool"))).isPresent());
+					.byKey(MultitoolMod.id("multitool")).isPresent());
 			breaking(FakePlayerFactory.getMinecraft(level));
 		} catch (Throwable t) {
 			failures++;
@@ -82,8 +80,7 @@ public class MultitoolSelfTest {
 		uses(full, "copper_block", false, null);
 		uses(full, "pumpkin", false, ToolType.SHEARS);
 
-		Entity sheep = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("sheep"))
-				.create(level, EntitySpawnReason.COMMAND);
+		Entity sheep = EntityType.SHEEP.create(level);
 		check("shears for sheep", MultitoolLogic.bestForEntityUse(full, sheep) == ToolType.SHEARS);
 		check("sword for mobs", MultitoolLogic.bestForAttack(full, sheep) == ToolType.SWORD);
 	}
@@ -139,7 +136,7 @@ public class MultitoolSelfTest {
 	}
 
 	private static BlockState block(String name) {
-		return BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(name)).defaultBlockState();
+		return BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(name)).defaultBlockState();
 	}
 
 	private void mines(ItemStack held, String block, ToolType expected) {
