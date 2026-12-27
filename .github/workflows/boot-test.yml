@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        neo: ['26.1.2.130', '26.1.0.19-beta']
+        neo: ['21.1.268', '21.1.2']
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        neo: ['26.1.2.130', '26.1.0.19-beta']
+        neo: ['21.1.268', '21.1.2']
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5

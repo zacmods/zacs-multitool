@@ -4,8 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -32,7 +31,7 @@ public class MultitoolMod {
 	private static final String NETWORK_VERSION = "1";
 
 	private static final DeferredRegister.DataComponents COMPONENTS =
-			DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
+			DeferredRegister.createDataComponents(MOD_ID);
 	private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
 
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<MultitoolContents>> CONTENTS =
@@ -58,8 +57,8 @@ public class MultitoolMod {
 		LOGGER.info("Multitool loaded");
 	}
 
-	public static Identifier id(String path) {
-		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	public static ResourceLocation id(String path) {
+		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
 	}
 
 	private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
@@ -105,7 +104,7 @@ public class MultitoolMod {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			Inventory inventory = player.getInventory();
 			boolean menuOpen = player.containerMenu != player.inventoryMenu;
-			int selected = inventory.getSelectedSlot();
+			int selected = inventory.selected;
 
 			for (int i = 0; i < inventory.getContainerSize(); i++) {
 				if (i == selected && !menuOpen) {
