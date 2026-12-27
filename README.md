@@ -74,14 +74,20 @@ This project was written without a test build, since Mojang's servers weren't re
 
 ## Minecraft versions
 
-Each jar works with one Minecraft version (and that version's hotfixes, like 26.4.1). The jar name ends in the version it's for.
+Each jar works with one Minecraft version (and that version's hotfixes, like 26.4.1) and one loader. The jar name ends in the version it's for, and Forge and NeoForge jars have `-forge` or `-neoforge` in their names.
 
-| Minecraft | Branch | Jar name ends in |
-|---|---|---|
-| 26.4 | `main` | `+26.4.jar` |
-| 26.3 | `26.3` | `+26.3.jar` |
-| 26.2 | `26.2` | `+26.2.jar` |
-| 26.1 | `26.1` | `+26.1.jar` |
+| Minecraft | Fabric branch | Forge branch | NeoForge branch |
+|---|---|---|---|
+| 26.4 | `main` | `forge-26.4` | `neoforge-26.4` |
+| 26.3 | `26.3` | `forge-26.3` | `neoforge-26.3` |
+| 26.2 | `26.2` | `forge-26.2` | `neoforge-26.2` |
+| 26.1 | `26.1` | `forge-26.1` | `neoforge-26.1` |
+| 1.21.1 | `1.21.1` | | `neoforge-1.21.1` |
+| 1.20.1 | `1.20.1` | `forge-1.20.1` | |
+
+The Bedrock Edition add-on is on the `bedrock-edition` branch.
+
+The 1.21.1 and 1.20.1 versions behave the same as the 26.x ones. The only difference players might notice is that on 1.20.1, a tool saved from breaking doesn't play the break sound.
 
 To build another version, run the build on its branch (Actions tab → pick the branch), or check it out and run `./gradlew build`.
 
