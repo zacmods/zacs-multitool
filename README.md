@@ -87,7 +87,7 @@ Each jar works with one Minecraft version (and that version's hotfixes, like 26.
 
 The Bedrock Edition add-on is on the `bedrock-edition` branch.
 
-The 1.21.1 and 1.20.1 versions behave the same as the 26.x ones. The only difference players might notice is that on 1.20.1, a tool saved from breaking doesn't play the break sound.
+The 1.21.1 and 1.20.1 versions behave the same as the 26.x ones.
 
 To build another version, run the build on its branch (Actions tab → pick the branch), or check it out and run `./gradlew build`.
 
