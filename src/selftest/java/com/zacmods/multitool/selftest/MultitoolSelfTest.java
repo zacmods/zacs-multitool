@@ -6,7 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -90,9 +90,7 @@ public class MultitoolSelfTest implements ModInitializer {
 		check("turns into the real tool", held.is(Items.IRON_AXE) && MultitoolLogic.isUnfolded(held));
 		check("folds back in the same order", ItemStack.matches(MultitoolLogic.fold(held), full()));
 
-		var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		var saved = ItemStack.CODEC.encodeStart(ops, held).getOrThrow();
-		check("survives saving", ItemStack.matches(ItemStack.CODEC.parse(ops, saved).getOrThrow(), held));
+		check("survives saving", ItemStack.matches(ItemStack.of(held.save(new CompoundTag())), held));
 	}
 
 	/** The important one: other stored tools must never vanish with the tool that breaks. */
@@ -123,20 +121,20 @@ public class MultitoolSelfTest implements ModInitializer {
 		ItemStack held = MultitoolLogic.unfold(full(), ToolType.PICKAXE);
 		held.setDamageValue(held.getMaxDamage() - 2);
 		player.setItemInHand(InteractionHand.MAIN_HAND, held);
-		held.hurtAndBreak(5, player, EquipmentSlot.MAINHAND);
+		held.hurtAndBreak(5, player, p -> p.broadcastBreakEvent(EquipmentSlot.MAINHAND));
 		return player.getMainHandItem();
 	}
 
 	private static ItemStack full() {
 		ItemStack multitool = new ItemStack(MultitoolMod.MULTITOOL);
-		multitool.set(MultitoolMod.CONTENTS, MultitoolContents.of(List.of(
+		MultitoolContents.of(List.of(
 				new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_SHOVEL),
-				new ItemStack(Items.IRON_HOE), new ItemStack(Items.SHEARS), new ItemStack(Items.IRON_SWORD)), -1));
+				new ItemStack(Items.IRON_HOE), new ItemStack(Items.SHEARS), new ItemStack(Items.IRON_SWORD)), -1).writeTo(multitool);
 		return multitool;
 	}
 
 	private static BlockState block(String name) {
-		return BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(name)).defaultBlockState();
+		return BuiltInRegistries.BLOCK.get(new ResourceLocation(name)).defaultBlockState();
 	}
 
 	private void mines(ItemStack held, String block, ToolType expected) {

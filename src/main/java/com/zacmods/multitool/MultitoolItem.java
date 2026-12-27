@@ -12,6 +12,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 /**
  * The folded multitool. Loads like a bundle:
@@ -94,7 +95,7 @@ public class MultitoolItem extends Item {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
 		List<ItemStack> tools = MultitoolLogic.allTools(stack);
 		MultitoolTooltip.addToolLines(tools, null, lines::add);
 

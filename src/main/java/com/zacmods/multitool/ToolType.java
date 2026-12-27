@@ -4,7 +4,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+import net.fabricmc.fabric.api.tag.convention.v1.ConventionalItemTags;
 
 /**
  * The kinds of tool a multitool can hold. Only one of each kind is allowed.
@@ -26,7 +26,7 @@ public enum ToolType {
 			case AXE -> stack.is(ItemTags.AXES);
 			case SHOVEL -> stack.is(ItemTags.SHOVELS);
 			case HOE -> stack.is(ItemTags.HOES);
-			case SHEARS -> stack.is(Items.SHEARS) || stack.is(ConventionalItemTags.SHEAR_TOOLS);
+			case SHEARS -> stack.is(Items.SHEARS) || stack.is(ConventionalItemTags.SHEARS);
 			case SWORD -> stack.is(ItemTags.SWORDS);
 		};
 	}
