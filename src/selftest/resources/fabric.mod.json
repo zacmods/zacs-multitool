@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "multitool_selftest",
+	"version": "1.0.0",
+	"name": "Multitool self-test",
+	"description": "Checks the multitool's rules inside a real server. Only used by the boot test.",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.zacmods.multitool.selftest.MultitoolSelfTest"]
+	},
+	"depends": {
+		"zacs_multitool": "*"
+	}
+}

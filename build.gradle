@@ -10,6 +10,14 @@ repositories {
 	// Loom adds the repositories for Minecraft, Fabric Loader and Fabric API automatically.
 }
 
+// Automatic checks that run inside a real server (see boot-test.yml). Never part of the finished jar.
+sourceSets {
+	selftest {
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+	}
+}
+
 loom {
 	splitEnvironmentSourceSets()
 
@@ -17,6 +25,20 @@ loom {
 		"zacs_multitool" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
+		}
+		"multitool_selftest" {
+			sourceSet sourceSets.selftest
+		}
+	}
+
+	runs {
+		// ./gradlew runSelftest: a dedicated server with the self-test mod loaded.
+		selftest {
+			server()
+			name "Self-test"
+			source sourceSets.selftest
+			programArgs "--nogui"
+			ideConfigGenerated false
 		}
 	}
 }
