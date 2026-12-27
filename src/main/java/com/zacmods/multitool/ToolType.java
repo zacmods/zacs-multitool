@@ -26,7 +26,7 @@ public enum ToolType {
 			case AXE -> stack.is(ItemTags.AXES);
 			case SHOVEL -> stack.is(ItemTags.SHOVELS);
 			case HOE -> stack.is(ItemTags.HOES);
-			case SHEARS -> stack.is(Items.SHEARS) || stack.is(Tags.Items.TOOLS_SHEAR);
+			case SHEARS -> stack.is(Items.SHEARS) || stack.is(Tags.Items.SHEARS);
 			case SWORD -> stack.is(ItemTags.SWORDS);
 		};
 	}

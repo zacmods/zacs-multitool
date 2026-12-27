@@ -3,9 +3,7 @@ package com.zacmods.multitool;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -14,14 +12,17 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.server.ServerLifecycleHooks;
 
 import com.zacmods.multitool.client.MultitoolClient;
 
@@ -30,31 +31,20 @@ public class MultitoolMod {
 	public static final String MOD_ID = "zacs_multitool";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	private static final DeferredRegister<DataComponentType<?>> COMPONENTS =
-			DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, MOD_ID);
 	private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
 
-	public static final RegistryObject<DataComponentType<MultitoolContents>> CONTENTS =
-			COMPONENTS.register("contents", () -> DataComponentType.<MultitoolContents>builder()
-					.persistent(MultitoolContents.CODEC)
-					.networkSynchronized(MultitoolContents.STREAM_CODEC)
-					.build());
-
 	public static final RegistryObject<MultitoolItem> MULTITOOL = ITEMS.register("multitool",
-			() -> new MultitoolItem(new Item.Properties()
-					.setId(ITEMS.key("multitool"))
-					.stacksTo(1)
-					.component(CONTENTS.get(), MultitoolContents.EMPTY)));
+			() -> new MultitoolItem(new Item.Properties().stacksTo(1)));
 
-	public MultitoolMod(FMLJavaModLoadingContext context) {
+	public MultitoolMod() {
+		IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
 		MultitoolConfig.load();
 
-		COMPONENTS.register(context.getModBusGroup());
-		ITEMS.register(context.getModBusGroup());
+		ITEMS.register(modBus);
 		MorphPayload.register();
 
-		BuildCreativeModeTabContentsEvent.BUS.addListener(MultitoolMod::addToCreativeTab);
-		TickEvent.ServerTickEvent.Post.BUS.addListener(MultitoolMod::onServerTick);
+		modBus.addListener(MultitoolMod::addToCreativeTab);
+		MinecraftForge.EVENT_BUS.addListener(MultitoolMod::onServerTick);
 
 		if (FMLEnvironment.dist.isClient()) {
 			MultitoolClient.init();
@@ -63,8 +53,8 @@ public class MultitoolMod {
 		LOGGER.info("Multitool loaded");
 	}
 
-	public static Identifier id(String path) {
-		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	public static ResourceLocation id(String path) {
+		return new ResourceLocation(MOD_ID, path);
 	}
 
 	private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
@@ -73,8 +63,12 @@ public class MultitoolMod {
 		}
 	}
 
-	private static void onServerTick(TickEvent.ServerTickEvent.Post event) {
-		foldIdleMultitools(event.server());
+	private static void onServerTick(TickEvent.ServerTickEvent event) {
+		MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+
+		if (event.phase == TickEvent.Phase.END && server != null) {
+			foldIdleMultitools(server);
+		}
 	}
 
 	/** The client asks to switch tools. The server only checks the multitool really holds that tool. */
@@ -106,7 +100,7 @@ public class MultitoolMod {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			Inventory inventory = player.getInventory();
 			boolean menuOpen = player.containerMenu != player.inventoryMenu;
-			int selected = inventory.getSelectedSlot();
+			int selected = inventory.selected;
 
 			for (int i = 0; i < inventory.getContainerSize(); i++) {
 				if (i == selected && !menuOpen) {

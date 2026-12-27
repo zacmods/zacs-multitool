@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 
 import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 
 /** Presses Singleplayer and Create New World, so a check can run in a real world by itself. */
@@ -19,8 +20,8 @@ final class WorldOpener {
 	private int pressDelay;
 
 	WorldOpener() {
-		ScreenEvent.Init.Post.BUS.addListener(this::onScreenOpened);
-		TickEvent.ClientTickEvent.Post.BUS.addListener(this::onClientTick);
+		MinecraftForge.EVENT_BUS.addListener(this::onScreenOpened);
+		MinecraftForge.EVENT_BUS.addListener(this::onClientTick);
 	}
 
 	private void onScreenOpened(ScreenEvent.Init.Post event) {
@@ -39,8 +40,8 @@ final class WorldOpener {
 		}
 	}
 
-	private void onClientTick(TickEvent.ClientTickEvent.Post event) {
-		if (toPress == null || --pressDelay > 0) {
+	private void onClientTick(TickEvent.ClientTickEvent event) {
+		if (event.phase != TickEvent.Phase.END || toPress == null || --pressDelay > 0) {
 			return;
 		}
 
@@ -49,10 +50,11 @@ final class WorldOpener {
 		LOGGER.info("Pressing \"{}\"", widget.getMessage().getString());
 
 		try {
+			// Buttons in 1.20.1 press with no arguments.
 			for (Method method : widget.getClass().getMethods()) {
-				if (method.getName().equals("onPress") && method.getParameterCount() == 1) {
+				if (method.getName().equals("onPress") && method.getParameterCount() == 0) {
 					method.setAccessible(true);
-					method.invoke(widget, new Object[] {null});
+					method.invoke(widget);
 					return;
 				}
 			}

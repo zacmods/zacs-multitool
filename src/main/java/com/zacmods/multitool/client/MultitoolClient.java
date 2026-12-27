@@ -18,6 +18,7 @@ import net.minecraft.world.phys.HitResult;
 
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -39,16 +40,19 @@ public final class MultitoolClient {
 	}
 
 	public static void init() {
-		PlayerInteractEvent.LeftClickBlock.BUS.addListener(MultitoolClient::onStartMining);
-		InputEvent.InteractionKeyMappingTriggered.BUS.addListener(MultitoolClient::onClick);
-		TickEvent.ClientTickEvent.Post.BUS.addListener(MultitoolClient::onClientTick);
-		ScreenEvent.Init.Post.BUS.addListener(MultitoolClient::onScreenOpened);
-		ItemTooltipEvent.BUS.addListener(MultitoolClient::onTooltip);
+		MinecraftForge.EVENT_BUS.addListener(MultitoolClient::onStartMining);
+		MinecraftForge.EVENT_BUS.addListener(MultitoolClient::onClick);
+		MinecraftForge.EVENT_BUS.addListener(MultitoolClient::onClientTick);
+		MinecraftForge.EVENT_BUS.addListener(MultitoolClient::onScreenOpened);
+		MinecraftForge.EVENT_BUS.addListener(MultitoolClient::onTooltip);
 	}
 
-	/** Left-click a block: pick the best tool for mining it. */
+	/**
+	 * Left-click a block: pick the best tool for mining it. Forge also sends this while the
+	 * button is held; asking again for the tool already in hand does nothing.
+	 */
 	private static void onStartMining(PlayerInteractEvent.LeftClickBlock event) {
-		if (event.getLevel().isClientSide() && event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START) {
+		if (event.getLevel().isClientSide()) {
 			Player player = event.getEntity();
 			request(player, MultitoolLogic.bestForBlock(player.getMainHandItem(), event.getLevel().getBlockState(event.getPos())));
 		}
@@ -90,11 +94,11 @@ public final class MultitoolClient {
 	 * Looking at a mob: get the sword out before the first swing, so its damage and attack
 	 * speed are already in effect when you hit.
 	 */
-	private static void onClientTick(TickEvent.ClientTickEvent.Post event) {
+	private static void onClientTick(TickEvent.ClientTickEvent event) {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 
-		if (player == null || client.screen != null || !MultitoolConfig.get().switchToWeaponForMobs) {
+		if (event.phase != TickEvent.Phase.END || player == null || client.screen != null || !MultitoolConfig.get().switchToWeaponForMobs) {
 			return;
 		}
 
@@ -149,7 +153,7 @@ public final class MultitoolClient {
 		player.setItemInHand(InteractionHand.MAIN_HAND, result);
 		// Vanilla only reports a hotbar change on the next tick. Report it now, or a switch made
 		// in the same tick would reach the server while it still thinks another slot is selected.
-		player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().getSelectedSlot()));
+		player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
 		new MorphPayload(toolId).sendToServer();
 	}
 }

@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 import com.zacmods.multitool.MultitoolConfig;
@@ -25,14 +26,22 @@ import com.zacmods.multitool.MultitoolLogic;
  *   <li>Protection off: the tool breaks as normal, and a folded multitool with the other
  *   tools takes its place in your hand.</li>
  * </ul>
+ *
+ * <p>In 1.20.1, {@code hurtAndBreak} applies Unbreaking and the damage first, and only when the
+ * tool has broken does it call the break callback (sound and particles) and then shrink the
+ * stack. The hook point is that callback, so cancelling skips the break effects too.
  */
 @Mixin(ItemStack.class)
 public abstract class ItemStackMixin {
-	@Inject(method = "applyDamage", at = @At("HEAD"), cancellable = true)
-	private void zacs_multitool$beforeBreak(int newDamage, ServerPlayer player, Consumer<ItemStack> onBreak, CallbackInfo ci) {
+	@Inject(
+			method = "hurtAndBreak(ILnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Consumer;)V",
+			at = @At(value = "INVOKE", target = "Ljava/util/function/Consumer;accept(Ljava/lang/Object;)V"),
+			cancellable = true
+	)
+	private void zacs_multitool$beforeBreak(int amount, LivingEntity owner, Consumer<?> onBroken, CallbackInfo ci) {
 		ItemStack self = (ItemStack) (Object) this;
 
-		if (player == null || !MultitoolLogic.isUnfolded(self) || newDamage < self.getMaxDamage()) {
+		if (!(owner instanceof ServerPlayer player) || !MultitoolLogic.isUnfolded(self)) {
 			return;
 		}
 
@@ -49,7 +58,7 @@ public abstract class ItemStackMixin {
 		if (MultitoolConfig.get().protectToolsFromBreaking) {
 			self.setDamageValue(self.getMaxDamage() - 1);
 			player.setItemInHand(hand, MultitoolLogic.fold(self));
-			player.sendOverlayMessage(Component.translatable("message.zacs_multitool.protected", self.getHoverName()));
+			player.displayClientMessage(Component.translatable("message.zacs_multitool.protected", self.getHoverName()), true);
 			ci.cancel();
 			return;
 		}

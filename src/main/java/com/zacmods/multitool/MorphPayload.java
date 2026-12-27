@@ -1,11 +1,14 @@
 package com.zacmods.multitool;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import java.util.Optional;
+import java.util.function.Supplier;
 
-import net.minecraftforge.network.ChannelBuilder;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.SimpleChannel;
+import net.minecraft.network.FriendlyByteBuf;
+
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
 
 /**
  * Client to server: "switch the multitool in my main hand to this tool type".
@@ -17,30 +20,31 @@ import net.minecraftforge.network.SimpleChannel;
 public record MorphPayload(int toolId) {
 	public static final int FOLD = -1;
 
-	/** Bump this when the message changes, so mismatched clients get a clear error. */
-	private static final int NETWORK_VERSION = 1;
+	private static final String NETWORK_VERSION = "1";
 
-	private static final StreamCodec<RegistryFriendlyByteBuf, MorphPayload> CODEC = StreamCodec.of(
-			(buf, payload) -> buf.writeVarInt(payload.toolId()),
-			buf -> new MorphPayload(buf.readVarInt()));
+	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+			MultitoolMod.id("morph"),
+			() -> NETWORK_VERSION,
+			NETWORK_VERSION::equals,
+			NETWORK_VERSION::equals);
 
-	/**
-	 * addMain matters: it keeps this message in line with vanilla's own packets. Forge's older
-	 * consumerMainThread and enqueueWork run it after them, which is too late to mine with the right tool.
-	 */
-	private static final SimpleChannel CHANNEL = ChannelBuilder.named(MultitoolMod.id("morph"))
-			.networkProtocolVersion(NETWORK_VERSION)
-			.simpleChannel()
-			.play()
-				.serverbound()
-					.addMain(MorphPayload.class, CODEC, (payload, context) -> MultitoolMod.handleMorph(context.getSender(), payload.toolId()))
-			.build();
-
-	/** Makes sure the channel exists before anyone connects. */
 	static void register() {
+		CHANNEL.registerMessage(0, MorphPayload.class,
+				(payload, buf) -> buf.writeVarInt(payload.toolId()),
+				(FriendlyByteBuf buf) -> new MorphPayload(buf.readVarInt()),
+				MorphPayload::handle,
+				Optional.of(NetworkDirection.PLAY_TO_SERVER));
+	}
+
+	// Arrives on the network thread. Running it on the server thread keeps it in order with the
+	// vanilla packets that follow it, which are queued there the same way.
+	private static void handle(MorphPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
+		NetworkEvent.Context context = contextSupplier.get();
+		context.enqueueWork(() -> MultitoolMod.handleMorph(context.getSender(), payload.toolId()));
+		context.setPacketHandled(true);
 	}
 
 	public void sendToServer() {
-		CHANNEL.send(this, PacketDistributor.SERVER.noArg());
+		CHANNEL.sendToServer(this);
 	}
 }
